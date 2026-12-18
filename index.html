@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Studio — Каталог работ</title>
+  <!-- Подключение Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --danger: #ff3b30;
+      --border: #d2d2d7;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.16);
+      --transition: all 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Навигация в стиле Apple */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(245, 245, 247, 0.82);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--text-primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Кнопки */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: 980px;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background-color: rgba(0, 0, 0, 0.06);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-danger {
+      background-color: rgba(255, 59, 48, 0.1);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background-color: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 13px 20px;
+      font-size: 15px;
+    }
+
+    /* Главный контейнер */
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 20px 60px;
+      flex: 1;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Панель управления (видна только админу) */
+    .admin-bar {
+      display: none;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .admin-bar.active {
+      display: flex;
+    }
+
+    .admin-bar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .admin-badge {
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 980px;
+      font-weight: 500;
+    }
+
+    .admin-bar-buttons {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Сетка каталога */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      position: relative;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-img-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #ececef;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s ease;
+    }
+
+    .card:hover .card-img-wrap img {
+      transform: scale(1.03);
+    }
+
+    .card-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .card-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-price {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .card-admin-actions {
+      display: none;
+      gap: 6px;
+      padding: 10px 20px 16px;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+      background: #fafafa;
+    }
+
+    body.is-admin .card-admin-actions {
+      display: flex;
+    }
+
+    /* Состояния загрузки и пустого каталога */
+    .state-message {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-secondary);
+      font-size: 16px;
+    }
+
+    /* Модальные окна */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      animation: modalUp 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    @keyframes modalUp {
+      from {
+        transform: translateY(20px) scale(0.98);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.08);
+      color: var(--text-primary);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: var(--transition);
+    }
+
+    .modal-close:hover {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    /* Детали товара в модальном окне */
+    .product-modal-img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      display: block;
+      background: #ececef;
+    }
+
+    .product-modal-body {
+      padding: 24px;
+    }
+
+    .product-modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .product-modal-price {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 18px;
+    }
+
+    .spec-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .spec-item {
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .spec-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .spec-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Формы (Админка, Вход, Настройки) */
+    .form-modal-body {
+      padding: 28px 24px 24px;
+    }
+
+    .form-modal-body h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      padding-right: 32px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text-primary);
+      background: var(--bg);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .form-control:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .image-preview {
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      margin-top: 8px;
+      display: none;
+      background: #ececef;
+    }
+
+    .form-error {
+      color: var(--danger);
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    /* Футер */
+    footer {
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 24px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .admin-trigger {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: var(--transition);
+    }
+
+    .admin-trigger:hover {
+      opacity: 1;
+      color: var(--text-primary);
+    }
+
+    /* Мобильная адаптация */
+    @media (max-width: 600px) {
+      main {
+        padding: 28px 14px 48px;
+      }
+
+      .catalog-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .form-row,
+      .spec-list {
+        grid-template-columns: 1fr;
+      }
+
+      .footer-inner {
+        justify-content: center;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand">
+        <span class="brand-dot"></span>
+        <span>3D Studio</span>
+      </a>
+      <div class="nav-actions">
+        <a id="headerTgLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
+          Написать в Telegram
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Каталог 3D-печати</h1>
+      <p>Готовые изделия с точными размерами, ценами и сроками изготовления. Для заказа нажмите на карточку.</p>
+    </section>
+
+    <!-- Панель администратора (появляется после входа) -->
+    <div class="admin-bar" id="adminBar">
+      <div class="admin-bar-title">
+        <span>Режим администратора</span>
+        <span class="admin-badge">Вход выполнен</span>
+      </div>
+      <div class="admin-bar-buttons">
+        <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Добавить изделие</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenSettings">Настройки Telegram</button>
+        <button class="btn btn-danger btn-sm" id="btnLogout">Выйти</button>
+      </div>
+    </div>
+
+    <!-- Сетка товаров -->
+    <div class="catalog-grid" id="catalogGrid">
+      <div class="state-message">Загрузка каталога...</div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>© <span id="year"></span> 3D Studio. Все права защищены.</span>
+      <button class="admin-trigger" id="btnOpenLogin">🔒 Вход для владельца</button>
+    </div>
+  </footer>
+
+  <!-- Модальное окно просмотра товара -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal">
+      <button class="modal-close" data-close="productModal">&times;</button>
+      <img src="" alt="" class="product-modal-img" id="pmImg" />
+      <div class="product-modal-body">
+        <h2 class="product-modal-title" id="pmTitle"></h2>
+        <div class="product-modal-price" id="pmPrice"></div>
+        <div class="spec-list">
+          <div class="spec-item">
+            <div class="spec-label">Размер</div>
+            <div class="spec-value" id="pmSize"></div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Время изготовления</div>
+            <div class="spec-value" id="pmLeadTime"></div>
+          </div>
+        </div>
+        <a id="pmOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+          Заказать в Telegram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно входа в админку -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal" style="max-width: 400px;">
+      <button class="modal-close" data-close="loginModal">&times;</button>
+      <div class="form-modal-body">
+        <h2>Вход в админ-панель</h2>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" class="form-control" required placeholder="admin@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Пароль</label>
+            <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••" />
+          </div>
+          <div class="form-error" id="loginError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">Войти</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления/редактирования изделия -->
+  <div class="modal-overlay" id="editorModal">
+    <div class="modal">
+      <button class="modal-close" data-close="editorModal">&times;</button>
+      <div class="form-modal-body">
+        <h2 id="editorTitle">Добавить изделие</h2>
+        <form id="editorForm">
+          <input type="hidden" id="editId" />
+          <input type="hidden" id="editExistingImageUrl" />
+
+          <div class="form-group">
+            <label for="editPhoto">Фотография изделия</label>
+            <input type="file" id="editPhoto" class="form-control" accept="image/*" />
+            <img id="editPreview" class="image-preview" alt="Предпросмотр" />
+          </div>
+
+          <div class="form-group">
+            <label for="editName">Название</label>
+            <input type="text" id="editName" class="form-control" required placeholder="Например: Подставка для наушников" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editPrice">Цена (₽)</label>
+              <input type="number" id="editPrice" class="form-control" required min="0" step="1" placeholder="1500" />
+            </div>
+            <div class="form-group">
+              <label for="editSize">Размер</label>
+              <input type="text" id="editSize" class="form-control" required placeholder="120 × 80 × 210 мм" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editLeadTime">Время изготовления</label>
+            <input type="text" id="editLeadTime" class="form-control" required placeholder="Например: 1–2 дня" />
+          </div>
+
+          <div class="form-error" id="editorError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btnSaveProduct">Сохранить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек Telegram -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal" style="max-width: 440px;">
+      <button class="modal-close" data-close="settingsModal">&times;</button>
+      <div class="form-modal-body">
+        <h2>Настройки заказа</h2>
+        <form id="settingsForm">
+          <div class="form-group">
+            <label for="settingTgUsername">Ваш username в Telegram (без @)</label>
+            <input type="text" id="settingTgUsername" class="form-control" required placeholder="username" />
+          </div>
+          <div class="form-error" id="settingsError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btnSaveSettings">Сохранить настройки</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ВСТАВЬ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE (Settings -> API)
+    // =========================================================================
+    const SUPABASE_URL = 'https://vrkamwpzmmrljayzmpmr.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_L3vw3JIF9yyfNLrdrf6wdQ_pfFS0NRT';
+    // =========================================================================
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let products = [];
+    let telegramUsername = 'telegram'; // Значение по умолчанию, перезапишется из базы
+
+    // Элементы DOM
+    const catalogGrid = document.getElementById('catalogGrid');
+    const adminBar = document.getElementById('adminBar');
+    const headerTgLink = document.getElementById('headerTgLink');
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Управление модальными окнами
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeModal(overlay.id);
+      });
+    });
+
+    // Форматирование цены
+    function formatPrice(value) {
+      return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+    }
+
+    // Генерация ссылки на Telegram с готовым текстом
+    function buildTelegramUrl(product = null) {
+      const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
+      if (!product) {
+        return `https://t.me/${cleanUser}`;
+      }
+      const text = encodeURIComponent(
+        `Здравствуйте! Хочу заказать: "${product.name}" (${formatPrice(product.price)}, размер: ${product.size}).`
+      );
+      return `https://t.me/${cleanUser}?text=${text}`;
+    }
+
+    // Загрузка настроек (Telegram)
+    async function loadSettings() {
+      const { data, error } = await supabaseClient
+        .from('settings')
+        .select('value')
+        .eq('key', 'telegram_username')
+        .maybeSingle();
+
+      if (!error && data && data.value) {
+        telegramUsername = data.value;
+      }
+      headerTgLink.href = buildTelegramUrl();
+    }
+
+    // Загрузка товаров
+    async function loadProducts() {
+      const { data, error } = await supabaseClient
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        catalogGrid.innerHTML = `<div class="state-message">Ошибка загрузки каталога. Проверь ключи Supabase.</div>`;
+        console.error(error);
+        return;
+      }
+
+      products = data || [];
+      renderProducts();
+    }
+
+    // Отрисовка сетки товаров
+    function renderProducts() {
+      if (products.length === 0) {
+        catalogGrid.innerHTML = `<div class="state-message">В каталоге пока нет изделий.</div>`;
+        return;
+      }
+
+      catalogGrid.innerHTML = products.map(item => `
+        <article class="card" onclick="openProductModal('${item.id}')">
+          <div class="card-img-wrap">
+            <img src="${item.image_url}" alt="${escapeHtml(item.name)}" loading="lazy" />
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${escapeHtml(item.name)}</h3>
+            <div class="card-meta">
+              <span>Размер: ${escapeHtml(item.size)}</span>
+              <span>Срок: ${escapeHtml(item.lead_time)}</span>
+            </div>
+            <div class="card-footer">
+              <span class="card-price">${formatPrice(item.price)}</span>
+              <span class="btn btn-secondary btn-sm">Подробнее</span>
+            </div>
+          </div>
+          <div class="card-admin-actions" onclick="event.stopPropagation()">
+            <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openEditModal('${item.id}')">Редактировать</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${item.id}')">Удалить</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Открытие карточки товара
+    window.openProductModal = function(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      document.getElementById('pmImg').src = product.image_url;
+      document.getElementById('pmImg').alt = product.name;
+      document.getElementById('pmTitle').textContent = product.name;
+      document.getElementById('pmPrice').textContent = formatPrice(product.price);
+      document.getElementById('pmSize').textContent = product.size;
+      document.getElementById('pmLeadTime').textContent = product.lead_time;
+      document.getElementById('pmOrderBtn').href = buildTelegramUrl(product);
+
+      openModal('productModal');
+    };
+
+    // Проверка авторизации
+    async function checkAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      setAdminUI(Boolean(session));
+    }
+
+    function setAdminUI(isAdmin) {
+      if (isAdmin) {
+        document.body.classList.add('is-admin');
+        adminBar.classList.add('active');
+        document.getElementById('btnOpenLogin').style.display = 'none';
+      } else {
+        document.body.classList.remove('is-admin');
+        adminBar.classList.remove('active');
+        document.getElementById('btnOpenLogin').style.display = 'inline-block';
+      }
+    }
+
+    // Кнопка входа
+    document.getElementById('btnOpenLogin').addEventListener('click', () => {
+      document.getElementById('loginError').style.display = 'none';
+      openModal('loginModal');
+    });
+
+    // Отправка формы входа
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('btnLoginSubmit');
+
+      btn.disabled = true;
+      btn.textContent = 'Вход...';
+      errEl.style.display = 'none';
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = 'Войти';
+
+      if (error) {
+        errEl.textContent = 'Неверный email или пароль';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      closeModal('loginModal');
+      document.getElementById('loginForm').reset();
+      setAdminUI(true);
+    });
+
+    // Выход
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      setAdminUI(false);
+    });
+
+    // Предпросмотр фото в форме добавления/редактирования
+    document.getElementById('editPhoto').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const preview = document.getElementById('editPreview');
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      }
+    });
+
+    // Открыть форму добавления
+    document.getElementById('btnAddProduct').addEventListener('click', () => {
+      document.getElementById('editorTitle').textContent = 'Добавить изделие';
+      document.getElementById('editorForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('editExistingImageUrl').value = '';
+      document.getElementById('editPreview').style.display = 'none';
+      document.getElementById('editorError').style.display = 'none';
+      openModal('editorModal');
+    });
+
+    // Открыть форму редактирования
+    window.openEditModal = function(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+
+      document.getElementById('editorTitle').textContent = 'Редактировать изделие';
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editExistingImageUrl').value = item.image_url;
+      document.getElementById('editName').value = item.name;
+      document.getElementById('editPrice').value = item.price;
+      document.getElementById('editSize').value = item.size;
+      document.getElementById('editLeadTime').value = item.lead_time;
+      document.getElementById('editPhoto').value = '';
+
+      const preview = document.getElementById('editPreview');
+      preview.src = item.image_url;
+      preview.style.display = 'block';
+
+      document.getElementById('editorError').style.display = 'none';
+      openModal('editorModal');
+    };
+
+    // Сохранение товара (создание или обновление)
+    document.getElementById('editorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const fileInput = document.getElementById('editPhoto');
+      const file = fileInput.files[0];
+      let imageUrl = document.getElementById('editExistingImageUrl').value;
+
+      const errEl = document.getElementById('editorError');
+      const btn = document.getElementById('btnSaveProduct');
+
+      if (!id && !file) {
+        errEl.textContent = 'Пожалуйста, выберите фотографию изделия';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      errEl.style.display = 'none';
+
+      try {
+        // Если выбрано новое фото — загружаем в Supabase Storage
+        if (file) {
+          const ext = file.name.split('.').pop();
+          const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const { error: uploadError } = await supabaseClient
+            .storage
+            .from('product-images')
+            .upload(fileName, file, { upsert: false });
+
+          if (uploadError) throw uploadError;
+
+          const { data: publicUrlData } = supabaseClient
+            .storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+
+          imageUrl = publicUrlData.publicUrl;
+        }
+
+        const payload = {
+          name: document.getElementById('editName').value.trim(),
+          price: Number(document.getElementById('editPrice').value),
+          size: document.getElementById('editSize').value.trim(),
+          lead_time: document.getElementById('editLeadTime').value.trim(),
+          image_url: imageUrl
+        };
+
+        if (id) {
+          const { error } = await supabaseClient.from('products').update(payload).eq('id', id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabaseClient.from('products').insert([payload]);
+          if (error) throw error;
+        }
+
+        closeModal('editorModal');
+        await loadProducts();
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = 'Ошибка сохранения: ' + (err.message || 'проверь настройки Supabase');
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Сохранить';
+      }
+    });
+
+    // Удаление товара
+    window.deleteProduct = async function(id) {
+      if (!confirm('Удалить это изделие из каталога?')) return;
+      const { error } = await supabaseClient.from('products').delete().eq('id', id);
+      if (error) {
+        alert('Не удалось удалить: ' + error.message);
+        return;
+      }
+      await loadProducts();
+    };
+
+    // Открыть настройки Telegram
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      document.getElementById('settingTgUsername').value = telegramUsername;
+      document.getElementById('settingsError').style.display = 'none';
+      openModal('settingsModal');
+    });
+
+    // Сохранить настройки Telegram
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const value = document.getElementById('settingTgUsername').value.replace(/^@/, '').trim();
+      const btn = document.getElementById('btnSaveSettings');
+      const errEl = document.getElementById('settingsError');
+
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      errEl.style.display = 'none';
+
+      const { error } = await supabaseClient
+        .from('settings')
+        .upsert({ key: 'telegram_username', value }, { onConflict: 'key' });
+
+      btn.disabled = false;
+      btn.textContent = 'Сохранить настройки';
+
+      if (error) {
+        errEl.textContent = 'Ошибка сохранения: ' + error.message;
+        errEl.style.display = 'block';
+        return;
+      }
+
+      telegramUsername = value;
+      headerTgLink.href = buildTelegramUrl();
+      closeModal('settingsModal');
+    });
+
+    // Инициализация
+    (async function init() {
+      await Promise.all([loadSettings(), loadProducts(), checkAuth()]);
+    })();
+  </script>
+</body>
+</html>
