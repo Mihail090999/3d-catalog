@@ -199,6 +199,7 @@
       color: var(--text-primary);
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
@@ -207,6 +208,15 @@
       color: #1b5e20;
       font-size: 12px;
       padding: 3px 9px;
+      border-radius: 980px;
+      font-weight: 500;
+    }
+
+    .admin-visits-badge {
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--accent);
+      font-size: 12px;
+      padding: 3px 10px;
       border-radius: 980px;
       font-weight: 500;
     }
@@ -304,6 +314,7 @@
 
     .card-admin-actions {
       display: none;
+      align-items: center;
       gap: 6px;
       padding: 10px 20px 16px;
       border-top: 1px solid rgba(0, 0, 0, 0.05);
@@ -312,6 +323,13 @@
 
     body.is-admin .card-admin-actions {
       display: flex;
+    }
+
+    .card-views-count {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-right: auto;
+      font-weight: 500;
     }
 
     /* Состояния загрузки и пустого каталога */
@@ -594,6 +612,7 @@
       <div class="admin-bar-title">
         <span>Режим администратора</span>
         <span class="admin-badge">Вход выполнен</span>
+        <span class="admin-visits-badge" id="adminVisitsBadge">Визитов: 0</span>
       </div>
       <div class="admin-bar-buttons">
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Добавить изделие</button>
@@ -736,11 +755,13 @@
 
     let products = [];
     let telegramUsername = 'telegram'; // Значение по умолчанию, перезапишется из базы
+    let siteVisits = 0;
 
     // Элементы DOM
     const catalogGrid = document.getElementById('catalogGrid');
     const adminBar = document.getElementById('adminBar');
     const headerTgLink = document.getElementById('headerTgLink');
+    const adminVisitsBadge = document.getElementById('adminVisitsBadge');
     document.getElementById('year').textContent = new Date().getFullYear();
 
     // Управление модальными окнами
@@ -781,18 +802,45 @@
       return `https://t.me/${cleanUser}?text=${text}`;
     }
 
-    // Загрузка настроек (Telegram)
+    function renderVisitsBadge() {
+      adminVisitsBadge.textContent = `Визитов: ${siteVisits}`;
+    }
+
+    // Загрузка настроек (Telegram и счётчик визитов)
     async function loadSettings() {
       const { data, error } = await supabaseClient
         .from('settings')
-        .select('value')
-        .eq('key', 'telegram_username')
-        .maybeSingle();
+        .select('key, value')
+        .in('key', ['telegram_username', 'site_visits']);
 
-      if (!error && data && data.value) {
-        telegramUsername = data.value;
+      if (!error && Array.isArray(data)) {
+        const tgRow = data.find(row => row.key === 'telegram_username');
+        const visitsRow = data.find(row => row.key === 'site_visits');
+
+        if (tgRow && tgRow.value) {
+          telegramUsername = tgRow.value;
+        }
+        if (visitsRow && visitsRow.value) {
+          siteVisits = Number.parseInt(visitsRow.value, 10) || 0;
+        }
       }
       headerTgLink.href = buildTelegramUrl();
+      renderVisitsBadge();
+    }
+
+    // Учёт 1 визита за сессию браузера
+    async function trackSiteVisit() {
+      const sessionKey = '3d_studio_visit_tracked';
+      if (sessionStorage.getItem(sessionKey)) return;
+
+      sessionStorage.setItem(sessionKey, '1');
+      const { error } = await supabaseClient.rpc('increment_site_visit');
+      if (!error) {
+        siteVisits += 1;
+        renderVisitsBadge();
+      } else {
+        console.error('Ошибка учёта визита:', error);
+      }
     }
 
     // Загрузка товаров
@@ -836,6 +884,7 @@
             </div>
           </div>
           <div class="card-admin-actions" onclick="event.stopPropagation()">
+            <span class="card-views-count" id="views-${item.id}">👁 ${item.views || 0}</span>
             <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openEditModal('${item.id}')">Редактировать</button>
             <button class="btn btn-danger btn-sm" onclick="deleteProduct('${item.id}')">Удалить</button>
           </div>
@@ -852,8 +901,8 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Открытие карточки товара
-    window.openProductModal = function(id) {
+    // Открытие карточки товара + учёт просмотра
+    window.openProductModal = async function(id) {
       const product = products.find(p => p.id === id);
       if (!product) return;
 
@@ -866,6 +915,17 @@
       document.getElementById('pmOrderBtn').href = buildTelegramUrl(product);
 
       openModal('productModal');
+
+      const { error } = await supabaseClient.rpc('increment_product_view', { product_id: id });
+      if (!error) {
+        product.views = (product.views || 0) + 1;
+        const viewsEl = document.getElementById(`views-${id}`);
+        if (viewsEl) {
+          viewsEl.textContent = `👁 ${product.views}`;
+        }
+      } else {
+        console.error('Ошибка учёта просмотра:', error);
+      }
     };
 
     // Проверка авторизации
@@ -1088,6 +1148,7 @@
     // Инициализация
     (async function init() {
       await Promise.all([loadSettings(), loadProducts(), checkAuth()]);
+      await trackSiteVisit();
     })();
   </script>
 </body>
