@@ -160,6 +160,22 @@
       background-color: var(--btn-secondary-hover);
     }
 
+    .btn-wholesale {
+      background: linear-gradient(135deg, #111827, #1f2937);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    [data-theme="dark"] .btn-wholesale {
+      background: linear-gradient(135deg, #2d3748, #4a5568);
+      color: #fff;
+    }
+
+    .btn-wholesale:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    }
+
     .btn-danger {
       background-color: rgba(255, 59, 48, 0.14);
       color: var(--danger);
@@ -179,6 +195,34 @@
       width: 100%;
       padding: 13px 20px;
       font-size: 15px;
+    }
+
+    /* Плавное появление кнопки опта */
+    .wholesale-action-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+      margin-top: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition:
+        grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.26s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wholesale-action-wrap.visible {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      margin-top: 10px;
+      pointer-events: auto;
+    }
+
+    .wholesale-action-inner {
+      min-height: 0;
     }
 
     /* Главный контейнер */
@@ -903,6 +947,10 @@
             <span>Ориентировочный срок:</span>
             <strong id="calcLeadOut">1–2 дня</strong>
           </div>
+          <div class="calc-summary-row" id="wholesaleDiscountRow" style="display:none;">
+            <span>Оптовая скидка:</span>
+            <strong id="calcDiscountOut">−10%</strong>
+          </div>
           <div class="calc-summary-total">
             <span>Итого:</span>
             <span id="calcTotalOut">500 ₽</span>
@@ -913,6 +961,14 @@
         <a id="calcOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">
           Отправить расчёт в Telegram
         </a>
+
+        <div class="wholesale-action-wrap" id="wholesaleActionWrap" aria-hidden="true">
+          <div class="wholesale-action-inner">
+            <a id="wholesaleOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-wholesale btn-block">
+              Оформить опт в Telegram
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -971,6 +1027,18 @@
             <div class="form-group">
               <label for="priceMinOrder">Минимальный заказ (₽)</label>
               <input type="number" id="priceMinOrder" class="form-control" step="10" min="0" required />
+            </div>
+          </div>
+
+          <h3>Оптовые условия</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="wholesaleMinQty">Порог тиража для опта (шт.)</label>
+              <input type="number" id="wholesaleMinQty" class="form-control" min="2" max="10000" step="1" required />
+            </div>
+            <div class="form-group">
+              <label for="wholesaleDiscountPct">Оптовая скидка (%)</label>
+              <input type="number" id="wholesaleDiscountPct" class="form-control" min="0" max="70" step="1" required />
             </div>
           </div>
 
@@ -1131,7 +1199,9 @@
       finishCost: { sanding: 350, painting: 900, inserts: 250 },
       setupFee: 150,
       minOrder: 500,
-      maxDimsMm: [256, 256, 256]
+      maxDimsMm: [256, 256, 256],
+      wholesaleMinQty: 10,
+      wholesaleDiscountPct: 10
     };
 
     let products = [];
@@ -1269,6 +1339,14 @@
             }))
           : structuredClone(DEFAULT_PRICING.infills);
 
+        const wholesaleMinQty = Number.isFinite(Number(parsed.wholesaleMinQty))
+          ? Math.max(2, Math.round(Number(parsed.wholesaleMinQty)))
+          : DEFAULT_PRICING.wholesaleMinQty;
+
+        const wholesaleDiscountPct = Number.isFinite(Number(parsed.wholesaleDiscountPct))
+          ? Math.min(70, Math.max(0, Number(parsed.wholesaleDiscountPct)))
+          : DEFAULT_PRICING.wholesaleDiscountPct;
+
         pricing = {
           materials: mergedMaterials,
           infills,
@@ -1277,7 +1355,9 @@
           minOrder: Number.isFinite(Number(parsed.minOrder)) ? Number(parsed.minOrder) : DEFAULT_PRICING.minOrder,
           maxDimsMm: Array.isArray(parsed.maxDimsMm) && parsed.maxDimsMm.length === 3
             ? parsed.maxDimsMm.map(n => Number(n) || 256)
-            : structuredClone(DEFAULT_PRICING.maxDimsMm)
+            : structuredClone(DEFAULT_PRICING.maxDimsMm),
+          wholesaleMinQty,
+          wholesaleDiscountPct
         };
       } catch (err) {
         console.warn('Не удалось распарсить calc_pricing_json, используем дефолты:', err);
@@ -1408,7 +1488,6 @@
       const enabledKeys = Object.keys(MATERIAL_META).filter(k => pricing.materials[k]?.enabled);
       if (enabledKeys.length > 0) {
         const prev = matSelect.value;
-        // Клиенту показываем только название материала — без себестоимости катушки и наценки
         matSelect.innerHTML = enabledKeys
           .map(k => `<option value="${k}">${MATERIAL_META[k]}</option>`)
           .join('');
@@ -1621,19 +1700,34 @@
         warnEl.style.display = 'none';
       }
 
-      // Расчётная цена материала для клиента = себес/г * наценка * коэф. заполнения
       const unitPrice = weightG * costPerG * marginMult * Number(infillCfg.mult) + finishSum + setupFee;
-      const finalTotal = Math.max(minOrder, unitPrice * qty);
+      const baseTotal = Math.max(minOrder, unitPrice * qty);
+
+      const wholesaleMinQty = Number(pricing.wholesaleMinQty ?? 10);
+      const wholesaleDiscountPct = Number(pricing.wholesaleDiscountPct ?? 0);
+      const isWholesale = qty >= wholesaleMinQty;
+
+      const discountFactor = isWholesale ? (1 - wholesaleDiscountPct / 100) : 1;
+      const finalTotal = isWholesale ? Math.max(minOrder, baseTotal * discountFactor) : baseTotal;
 
       document.getElementById('calcWeightOut').textContent = `${weightG} г`;
       const extraDays = selectedFinishes.has('painting') ? 2 : 0;
       const days = Math.max(1, Math.ceil((weightG * qty) / 250) + extraDays);
       document.getElementById('calcLeadOut').textContent = `${days}–${days + 1} дн.`;
+
+      const discountRow = document.getElementById('wholesaleDiscountRow');
+      if (isWholesale && wholesaleDiscountPct > 0 && !isRequestOnly) {
+        discountRow.style.display = 'flex';
+        document.getElementById('calcDiscountOut').textContent = `−${wholesaleDiscountPct}%`;
+      } else {
+        discountRow.style.display = 'none';
+      }
+
       document.getElementById('calcTotalOut').textContent = isRequestOnly ? 'По запросу' : formatPrice(finalTotal);
 
       const finishNames = Array.from(selectedFinishes).map(k => FINISH_META[k] || k);
       const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
-      const lines = [
+      const baseLines = [
         'Здравствуйте! Расчёт из каталога 3D Studio:',
         `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
         `• Габариты: ${currentDims.join(' × ')} мм (масштаб ×${scaleFactor.toFixed(2)})`,
@@ -1645,7 +1739,26 @@
         `• Сумма: ${isRequestOnly ? 'Расчёт по запросу' : `~${formatPrice(finalTotal)}`}`
       ];
 
-      document.getElementById('calcOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(lines.join('\n'))}`;
+      document.getElementById('calcOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(baseLines.join('\n'))}`;
+
+      const wholesaleWrap = document.getElementById('wholesaleActionWrap');
+      wholesaleWrap.classList.toggle('visible', isWholesale);
+      wholesaleWrap.setAttribute('aria-hidden', String(!isWholesale));
+
+      const wholesaleLines = [
+        'Здравствуйте! ОПТОВАЯ ЗАЯВКА из каталога 3D Studio:',
+        `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
+        `• Габариты: ${currentDims.join(' × ')} мм (масштаб ×${scaleFactor.toFixed(2)})`,
+        `• Материал: ${matCfg ? MATERIAL_META[matKey] : 'не выбран'}`,
+        `• Заполнение: ${infillCfg.label} (${infillCfg.pct}%)`,
+        `• Допы: ${finishNames.length ? finishNames.join(', ') : 'нет'}`,
+        `• Вес 1 шт.: ${weightG} г`,
+        `• Тираж: ${qty} шт. (порог опта от ${wholesaleMinQty} шт.)`,
+        wholesaleDiscountPct > 0 ? `• Оптовая скидка: ${wholesaleDiscountPct}%` : null,
+        `• Ориентировочная сумма с оптом: ${isRequestOnly ? 'Расчёт по запросу' : `~${formatPrice(finalTotal)}`}`
+      ].filter(Boolean);
+
+      document.getElementById('wholesaleOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(wholesaleLines.join('\n'))}`;
     }
 
     function setCalcMode(mode) {
@@ -1807,6 +1920,8 @@
       document.getElementById('finishInserts').value = pricing.finishCost.inserts ?? 250;
       document.getElementById('priceSetup').value = pricing.setupFee;
       document.getElementById('priceMinOrder').value = pricing.minOrder;
+      document.getElementById('wholesaleMinQty').value = pricing.wholesaleMinQty ?? 10;
+      document.getElementById('wholesaleDiscountPct').value = pricing.wholesaleDiscountPct ?? 10;
       document.getElementById('pricingError').style.display = 'none';
       openModal('pricingModal');
     });
@@ -1842,6 +1957,8 @@
       };
       pricing.setupFee = Math.max(0, Number(document.getElementById('priceSetup').value) || 0);
       pricing.minOrder = Math.max(0, Number(document.getElementById('priceMinOrder').value) || 0);
+      pricing.wholesaleMinQty = Math.max(2, Math.round(Number(document.getElementById('wholesaleMinQty').value) || 10));
+      pricing.wholesaleDiscountPct = Math.min(70, Math.max(0, Number(document.getElementById('wholesaleDiscountPct').value) || 0));
 
       const { error } = await supabaseClient
         .from('settings')
