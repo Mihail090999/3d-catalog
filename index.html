@@ -100,7 +100,7 @@
       border-radius: 12px; padding: 9px 12px; font-size: 14px; outline: none;
     }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
-    .textarea { width: 100%; min-height: 84px; resize: vertical; }
+    .textarea { width: 100%; min-height: 76px; resize: vertical; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 18px; }
     .card {
@@ -119,6 +119,7 @@
     .section h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -0.02em; }
     .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .panel-sub { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
     details.faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
     details.faq-item summary { font-weight: 600; cursor: pointer; }
     details.faq-item p { margin: 10px 0 0; color: var(--muted); }
@@ -169,6 +170,10 @@
     .kpi .val { font-size: 22px; font-weight: 700; }
     .kpi .lbl { font-size: 12px; color: var(--muted); }
 
+    .chart-box { position: relative; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .chart-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chart-tooltip { font-size: 12px; color: var(--muted); min-height: 18px; margin-top: 6px; }
+
     .admin-table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: middle; }
@@ -180,14 +185,13 @@
     .toast.show { opacity: 1; transform: translateY(0); }
     .err { color: var(--danger); font-size: 13px; margin-top: 6px; }
     .badge-hidden { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+    .color-picker { width: 46px; height: 38px; padding: 2px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
   </style>
 </head>
 <body>
   <header>
     <div class="container header-inner">
-      <div class="brand">
-        <span>3D Studio</span>
-      </div>
+      <div class="brand"><span>3D Studio</span></div>
       <div class="header-actions">
         <button class="btn btn-sm" id="btnOpenCalc">Калькулятор STL / 3MF</button>
         <button class="btn btn-sm" id="btnTheme">Тема</button>
@@ -233,6 +237,7 @@
     </section>
   </main>
 
+  <!-- Карточка товара -->
   <div class="modal-backdrop" id="productModal">
     <div class="modal">
       <div class="modal-head">
@@ -264,6 +269,7 @@
     </div>
   </div>
 
+  <!-- Калькулятор STL / 3MF -->
   <div class="modal-backdrop" id="calcModal">
     <div class="modal">
       <div class="modal-head">
@@ -345,8 +351,9 @@
     </div>
   </div>
 
+  <!-- Админка -->
   <div class="modal-backdrop" id="adminModal">
-    <div class="modal" style="max-width:1040px;">
+    <div class="modal" style="max-width:1060px;">
       <div class="modal-head">
         <h3>Админ-панель</h3>
         <button class="btn btn-sm" data-close="adminModal">✕</button>
@@ -365,13 +372,15 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
           <button class="btn btn-sm chip active" data-tab="tabProducts">Товары</button>
           <button class="btn btn-sm chip" data-tab="tabAnalytics">Аналитика</button>
-          <button class="btn btn-sm chip" data-tab="tabContent">Цвета, отзывы и FAQ</button>
+          <button class="btn btn-sm chip" data-tab="tabColors">Цвета</button>
+          <button class="btn btn-sm chip" data-tab="tabContent">Отзывы, доставка и FAQ</button>
           <button class="btn btn-sm chip" data-tab="tabPricing">Тарифы калькулятора</button>
           <button class="btn btn-sm" id="btnExportJson">Бэкап JSON</button>
           <button class="btn btn-sm" id="btnExportCsv">Экспорт CSV</button>
           <button class="btn btn-sm btn-danger" id="btnAdmLogout">Выйти</button>
         </div>
 
+        <!-- Товары -->
         <div id="tabProducts">
           <div class="panel" style="margin-bottom:14px;">
             <strong id="prodFormTitle">Новый товар</strong>
@@ -409,36 +418,100 @@
           </div>
         </div>
 
+        <!-- Аналитика + график -->
         <div id="tabAnalytics" style="display:none;">
           <div class="kpi-grid" id="analyticsKpis"></div>
+          <div class="chart-box">
+            <div class="chart-toolbar">
+              <strong>График визитов</strong>
+              <div class="chips" id="chartRangeChips">
+                <button class="chip" data-days="7">7 дней</button>
+                <button class="chip active" data-days="14">14 дней</button>
+                <button class="chip" data-days="30">30 дней</button>
+              </div>
+            </div>
+            <svg id="visitsChart" viewBox="0 0 760 210" style="width:100%;height:auto;display:block;"></svg>
+            <div class="chart-tooltip" id="chartTooltip">Наведите на точку, чтобы увидеть точное число визитов за день.</div>
+          </div>
+        </div>
+
+        <!-- Цвета (форма) -->
+        <div id="tabColors" style="display:none;">
           <div class="panel">
-            <strong>Визиты по дням (daily_visits)</strong>
-            <div id="visitsList" style="margin-top:8px;font-size:13px;"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+              <strong>Цвета пластика в наличии</strong>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm" id="btnAddColor">+ Добавить цвет</button>
+                <button class="btn btn-primary btn-sm" id="btnSaveColors">Сохранить цвета</button>
+              </div>
+            </div>
+            <div id="colorsEditorList"></div>
           </div>
         </div>
 
+        <!-- Отзывы, доставка и FAQ (форма) -->
         <div id="tabContent" style="display:none;">
-          <div class="field" style="margin-bottom:12px;">
-            <label>Цвета пластика (JSON-массив: [{name, hex, enabled}])</label>
-            <textarea class="textarea" id="cfgColorsJson"></textarea>
+          <div class="panel" style="margin-bottom:14px;">
+            <strong>Доставка и оплата</strong>
+            <div class="form-row" style="margin-top:10px;">
+              <div class="field"><label>Доставка</label><textarea class="textarea" id="infoDelivery"></textarea></div>
+              <div class="field"><label>Оплата</label><textarea class="textarea" id="infoPayment"></textarea></div>
+            </div>
           </div>
-          <div class="field" style="margin-bottom:12px;">
-            <label>Отзывы (JSON-массив: [{author, item, text, image_url}])</label>
-            <textarea class="textarea" id="cfgReviewsJson"></textarea>
+
+          <div class="panel" style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Отзывы клиентов</strong>
+              <button class="btn btn-sm" id="btnAddReview">+ Добавить отзыв</button>
+            </div>
+            <div id="reviewsEditorList"></div>
           </div>
-          <div class="field" style="margin-bottom:12px;">
-            <label>Доставка, оплата и FAQ (JSON-объект: {delivery, payment, faq:[{q,a}]})</label>
-            <textarea class="textarea" id="cfgInfoJson"></textarea>
+
+          <div class="panel" style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Частые вопросы (FAQ)</strong>
+              <button class="btn btn-sm" id="btnAddFaq">+ Добавить вопрос</button>
+            </div>
+            <div id="faqEditorList"></div>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnSaveContentCfg">Сохранить контент</button>
+
+          <button class="btn btn-primary btn-sm" id="btnSaveContentForm">Сохранить контент</button>
         </div>
 
+        <!-- Тарифы калькулятора (форма) -->
         <div id="tabPricing" style="display:none;">
-          <div class="field" style="margin-bottom:12px;">
-            <label>Тарифы калькулятора (JSON, скрыты от клиента)</label>
-            <textarea class="textarea" id="cfgPricingJson" style="min-height:140px;"></textarea>
+          <div class="panel" style="margin-bottom:14px;">
+            <strong>Общие параметры и лимиты области печати</strong>
+            <div class="form-row" style="margin-top:10px;">
+              <div class="field"><label>Подготовка запуска, ₽</label><input class="input" id="cfgSetupFee" type="number" step="1" /></div>
+              <div class="field"><label>Минимальный заказ, ₽</label><input class="input" id="cfgMinOrder" type="number" step="1" /></div>
+              <div class="field"><label>Множитель наценки</label><input class="input" id="cfgMarginMult" type="number" step="0.05" /></div>
+              <div class="field"><label>Макс. X, мм</label><input class="input" id="cfgMaxX" type="number" step="1" /></div>
+              <div class="field"><label>Макс. Y, мм</label><input class="input" id="cfgMaxY" type="number" step="1" /></div>
+              <div class="field"><label>Макс. Z, мм</label><input class="input" id="cfgMaxZ" type="number" step="1" /></div>
+            </div>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnSavePricingCfg">Сохранить тарифы</button>
+
+          <div class="panel" style="margin-bottom:14px;">
+            <strong>Материалы (тариф за грамм, ₽/г и плотность г/см³)</strong>
+            <div id="materialsEditorList" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:14px;">
+            <strong>Заполнение и дополнительные работы</strong>
+            <div class="form-row" style="margin-top:10px;">
+              <div class="field"><label>Заполнение 20% (множитель)</label><input class="input" id="cfgInfill20" type="number" step="0.05" /></div>
+              <div class="field"><label>Заполнение 50% (множитель)</label><input class="input" id="cfgInfill50" type="number" step="0.05" /></div>
+              <div class="field"><label>Заполнение 100% (множитель)</label><input class="input" id="cfgInfill100" type="number" step="0.05" /></div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label>Шлифовка, ₽</label><input class="input" id="cfgFinSanding" type="number" step="10" /></div>
+              <div class="field"><label>Покраска, ₽</label><input class="input" id="cfgFinPainting" type="number" step="10" /></div>
+              <div class="field"><label>Резьбовые втулки, ₽</label><input class="input" id="cfgFinInserts" type="number" step="10" /></div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-sm" id="btnSavePricingForm">Сохранить тарифы</button>
         </div>
       </div>
     </div>
@@ -496,6 +569,9 @@
     const state = {
       products: [],
       settings: {},
+      visits: [],
+      events: [],
+      chartDays: 14,
       pricing: structuredClone(DEFAULT_PRICING),
       colors: structuredClone(DEFAULT_COLORS),
       reviews: structuredClone(DEFAULT_REVIEWS),
@@ -519,6 +595,7 @@
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem('theme', next);
+      renderVisitsChart();
     });
 
     function toast(msg) {
@@ -533,12 +610,16 @@
       document.getElementById(id).classList.remove('open');
       if (id === 'calcModal') resetCalculator();
     }
-    document.querySelectorAll('[data-close]').forEach(btn =>
-      btn.addEventListener('click', () => closeModal(btn.dataset.close))
-    );
+    document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
 
     async function trackEvent(eventType) {
       try { await sb.rpc('increment_analytics_event', { p_event_type: eventType }); } catch (_) {}
+    }
+
+    function safeJson(val, fallback) {
+      if (!val) return fallback;
+      if (typeof val === 'object') return val;
+      try { return JSON.parse(val); } catch { return fallback; }
     }
 
     async function loadData() {
@@ -559,12 +640,6 @@
       hydrateCalcOptions();
       applyCalcHashIfPresent();
       openProductFromHashIfPresent();
-    }
-
-    function safeJson(val, fallback) {
-      if (!val) return fallback;
-      if (typeof val === 'object') return val;
-      try { return JSON.parse(val); } catch { return fallback; }
     }
 
     function parseSettings() {
@@ -652,8 +727,7 @@
     }
 
     function renderContentSections() {
-      const revGrid = document.getElementById('reviewsGrid');
-      revGrid.innerHTML = state.reviews.map(r => `
+      document.getElementById('reviewsGrid').innerHTML = state.reviews.map(r => `
         <div class="panel">
           ${r.image_url ? `<img src="${r.image_url}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;" />` : ''}
           <div style="font-weight:600;">${escapeHtml(r.author || 'Клиент')} · <span style="color:var(--muted);font-weight:400;">${escapeHtml(r.item || '')}</span></div>
@@ -666,8 +740,7 @@
         <div class="panel"><strong>Оплата</strong><p style="color:var(--muted);margin:6px 0 0;">${escapeHtml(state.info.payment || '')}</p></div>
       `;
 
-      const faqList = document.getElementById('faqList');
-      faqList.innerHTML = (state.info.faq || []).map(item => `
+      document.getElementById('faqList').innerHTML = (state.info.faq || []).map(item => `
         <details class="faq-item">
           <summary>${escapeHtml(item.q || '')}</summary>
           <p>${escapeHtml(item.a || '')}</p>
@@ -747,9 +820,7 @@
       if (found) openProductModal(found);
     }
 
-    document.getElementById('pmShare').addEventListener('click', () => {
-      if (state.currentProduct) copyProductLink(state.currentProduct.id);
-    });
+    document.getElementById('pmShare').addEventListener('click', () => { if (state.currentProduct) copyProductLink(state.currentProduct.id); });
 
     document.getElementById('pmOrderBtn').addEventListener('click', async () => {
       const p = state.currentProduct;
@@ -760,13 +831,13 @@
       window.open(`https://t.me/${CONFIG.TELEGRAM_USERNAME}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     });
 
+    // Three.js + STL + 3MF
     let scene, camera, renderer, controls, meshGroup;
     function initViewer() {
       if (renderer) return;
       const canvas = document.getElementById('viewerCanvas');
-      try {
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      } catch {
+      try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+      catch {
         document.getElementById('viewerOverlay').innerHTML = '<div>3D-просмотр недоступен на этом устройстве. Расчёт по габаритам и весу работает.</div>';
         return;
       }
@@ -781,27 +852,23 @@
       const dir = new THREE.DirectionalLight(0xffffff, 1.1);
       dir.position.set(150, 220, 140);
       scene.add(dir);
-
-      const grid = new THREE.GridHelper(260, 26);
-      scene.add(grid);
+      scene.add(new THREE.GridHelper(260, 26));
 
       meshGroup = new THREE.Group();
       scene.add(meshGroup);
 
-      function animate() {
+      (function animate() {
         requestAnimationFrame(animate);
         controls.update();
         resizeViewer();
         renderer.render(scene, camera);
-      }
-      animate();
+      })();
     }
 
     function resizeViewer() {
       if (!renderer) return;
       const canvas = document.getElementById('viewerCanvas');
-      const w = canvas.clientWidth;
-      const h = Math.max(1, canvas.clientHeight);
+      const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight);
       if (canvas.width !== w || canvas.height !== h) {
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
@@ -813,7 +880,6 @@
       initViewer();
       if (!meshGroup) return;
       while (meshGroup.children.length) meshGroup.remove(meshGroup.children[0]);
-
       const material = new THREE.MeshStandardMaterial({ color: 0x2997ff, roughness: 0.45, metalness: 0.1 });
       const box = new THREE.Box3();
       geometries.forEach(g => {
@@ -822,7 +888,6 @@
         meshGroup.add(m);
         box.expandByObject(m);
       });
-
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
       meshGroup.position.sub(center);
@@ -832,14 +897,16 @@
       controls.update();
     }
 
+    function signedVol(a, b, c) {
+      return (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    }
+
     function parseSTL(buffer) {
       const view = new DataView(buffer);
       const isAsciiHeader = new TextDecoder().decode(buffer.slice(0, 80)).trim().startsWith('solid');
       const triCountBin = buffer.byteLength >= 84 ? view.getUint32(80, true) : 0;
       const expectedBinSize = 84 + triCountBin * 50;
-
-      let positions = [];
-      let volumeMm3 = 0;
+      let positions = [], volumeMm3 = 0;
 
       if (!isAsciiHeader || expectedBinSize === buffer.byteLength) {
         for (let i = 0; i < triCountBin; i++) {
@@ -861,7 +928,6 @@
           volumeMm3 += signedVol(v1, v2, v3);
         }
       }
-
       if (!positions.length) throw new Error('Не удалось прочитать треугольники STL');
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -870,50 +936,35 @@
       return { geometries: [geo], dims: [size.x, size.y, size.z], volumeCm3: Math.abs(volumeMm3) / 1000 };
     }
 
-    function signedVol(a, b, c) {
-      return (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
-    }
-
     async function parse3MF(buffer) {
       const zip = await JSZip.loadAsync(buffer);
       const modelFile = zip.file('3D/3dmodel.model') || zip.file(/3dmodel\.model$/i)[0];
       if (!modelFile) throw new Error('В архиве .3mf не найден 3D/3dmodel.model');
-
       const xmlText = await modelFile.async('string');
       if (xmlText.length > CONFIG.MAX_XML_BYTES) throw new Error('XML внутри .3mf слишком большой');
-
       const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
       const modelEl = doc.querySelector('model');
       if (!modelEl) throw new Error('Некорректный XML в .3mf');
 
       const unit = (modelEl.getAttribute('unit') || 'millimeter').toLowerCase();
       const unitScale = unit === 'centimeter' ? 10 : unit === 'inch' ? 25.4 : 1;
-
-      const meshes = new Map();
-      const componentsMap = new Map();
+      const meshes = new Map(), componentsMap = new Map();
 
       doc.querySelectorAll('resources > object').forEach(obj => {
         const id = obj.getAttribute('id');
         const meshEl = obj.querySelector('mesh');
         if (meshEl) {
           const verts = [...meshEl.querySelectorAll('vertices > vertex')].map(v => [
-            Number(v.getAttribute('x')) * unitScale,
-            Number(v.getAttribute('y')) * unitScale,
-            Number(v.getAttribute('z')) * unitScale
+            Number(v.getAttribute('x')) * unitScale, Number(v.getAttribute('y')) * unitScale, Number(v.getAttribute('z')) * unitScale
           ]);
           const tris = [...meshEl.querySelectorAll('triangles > triangle')].map(t => [
-            Number(t.getAttribute('v1')),
-            Number(t.getAttribute('v2')),
-            Number(t.getAttribute('v3'))
+            Number(t.getAttribute('v1')), Number(t.getAttribute('v2')), Number(t.getAttribute('v3'))
           ]);
           meshes.set(id, { verts, tris });
         }
         const comps = obj.querySelectorAll('components > component');
         if (comps.length) {
-          componentsMap.set(id, [...comps].map(c => ({
-            objectid: c.getAttribute('objectid'),
-            matrix: parseTransform(c.getAttribute('transform'))
-          })));
+          componentsMap.set(id, [...comps].map(c => ({ objectid: c.getAttribute('objectid'), matrix: parseTransform(c.getAttribute('transform')) })));
         }
       });
 
@@ -927,9 +978,7 @@
         if (mesh) {
           const pos = [];
           for (const [i1, i2, i3] of mesh.tris) {
-            const v1 = applyMat(mesh.verts[i1], parentMat);
-            const v2 = applyMat(mesh.verts[i2], parentMat);
-            const v3 = applyMat(mesh.verts[i3], parentMat);
+            const v1 = applyMat(mesh.verts[i1], parentMat), v2 = applyMat(mesh.verts[i2], parentMat), v3 = applyMat(mesh.verts[i3], parentMat);
             pos.push(...v1, ...v2, ...v3);
             totalVolMm3 += signedVol(v1, v2, v3);
           }
@@ -942,25 +991,19 @@
           }
         }
         const comps = componentsMap.get(id);
-        if (comps) {
-          comps.forEach(c => emitObject(c.objectid, multiplyMat(parentMat, c.matrix), depth + 1));
-        }
+        if (comps) comps.forEach(c => emitObject(c.objectid, multiplyMat(parentMat, c.matrix), depth + 1));
       }
 
-      const items = [...doc.querySelectorAll('build > item')];
-      items.forEach(item => {
-        emitObject(item.getAttribute('objectid'), parseTransform(item.getAttribute('transform')), 0);
-      });
-
+      doc.querySelectorAll('build > item').forEach(item => emitObject(item.getAttribute('objectid'), parseTransform(item.getAttribute('transform')), 0));
       if (!geometries.length) throw new Error('В .3mf не найдено геометрии');
       const size = box.getSize(new THREE.Vector3());
       return { geometries, dims: [size.x, size.y, size.z], volumeCm3: Math.abs(totalVolMm3) / 1000 };
     }
 
     function parseTransform(str) {
-      if (!str) return [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+      if (!str) return [1,0,0, 0,1,0, 0,0,1, 0,0,0];
       const n = str.trim().split(/\s+/).map(Number);
-      return n.length === 12 ? n : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+      return n.length === 12 ? n : [1,0,0, 0,1,0, 0,0,1, 0,0,0];
     }
     function multiplyMat(a, b) {
       return [
@@ -971,11 +1014,7 @@
       ];
     }
     function applyMat(v, m) {
-      return [
-        v[0]*m[0] + v[1]*m[3] + v[2]*m[6] + m[9],
-        v[0]*m[1] + v[1]*m[4] + v[2]*m[7] + m[10],
-        v[0]*m[2] + v[1]*m[5] + v[2]*m[8] + m[11]
-      ];
+      return [v[0]*m[0]+v[1]*m[3]+v[2]*m[6]+m[9], v[0]*m[1]+v[1]*m[4]+v[2]*m[7]+m[10], v[0]*m[2]+v[1]*m[5]+v[2]*m[8]+m[11]];
     }
 
     function hydrateCalcOptions() {
@@ -984,8 +1023,7 @@
       Object.keys(state.pricing.materials).forEach(mat => {
         if (state.pricing.enabledMaterials?.[mat] === false) return;
         const opt = document.createElement('option');
-        opt.value = mat;
-        opt.textContent = mat;
+        opt.value = mat; opt.textContent = mat;
         sel.appendChild(opt);
       });
       const firstColor = (state.colors.find(c => c.enabled !== false) || {}).name || 'Чёрный матовый';
@@ -1000,18 +1038,12 @@
       document.getElementById('viewerOverlay').style.display = 'flex';
       document.getElementById('modelStats').textContent = '';
       document.getElementById('calcError').textContent = '';
-      state.modelBaseDims = null;
-      state.modelBaseVolumeCm3 = 0;
-      state.modelFileName = '';
+      state.modelBaseDims = null; state.modelBaseVolumeCm3 = 0; state.modelFileName = '';
       if (meshGroup) while (meshGroup.children.length) meshGroup.remove(meshGroup.children[0]);
       recalculate();
     }
 
-    document.getElementById('btnOpenCalc').addEventListener('click', () => {
-      openModal('calcModal');
-      initViewer();
-      trackEvent('calc_open');
-    });
+    document.getElementById('btnOpenCalc').addEventListener('click', () => { openModal('calcModal'); initViewer(); trackEvent('calc_open'); });
     document.getElementById('btnClearFile').addEventListener('click', resetCalculator);
 
     document.getElementById('modelFileInput').addEventListener('change', async (e) => {
@@ -1019,27 +1051,17 @@
       if (!file) return;
       const errEl = document.getElementById('calcError');
       errEl.textContent = '';
-
-      if (file.size > CONFIG.MAX_FILE_BYTES) {
-        errEl.textContent = 'Файл больше 50 МБ. Выберите расчёт по запросу.';
-        return;
-      }
-
+      if (file.size > CONFIG.MAX_FILE_BYTES) { errEl.textContent = 'Файл больше 50 МБ.'; return; }
       try {
         const buf = await file.arrayBuffer();
         const ext = file.name.split('.').pop().toLowerCase();
         const parsed = ext === '3mf' ? await parse3MF(buf) : parseSTL(buf);
-
-        state.modelFileName = file.name;
-        state.modelBaseDims = parsed.dims;
-        state.modelBaseVolumeCm3 = parsed.volumeCm3;
-
+        state.modelFileName = file.name; state.modelBaseDims = parsed.dims; state.modelBaseVolumeCm3 = parsed.volumeCm3;
         state.isSyncingDims = true;
         document.getElementById('dimX').value = parsed.dims[0].toFixed(1);
         document.getElementById('dimY').value = parsed.dims[1].toFixed(1);
         document.getElementById('dimZ').value = parsed.dims[2].toFixed(1);
         state.isSyncingDims = false;
-
         showGeometryInViewer(parsed.geometries);
         document.getElementById('viewerOverlay').style.display = 'none';
         document.getElementById('btnClearFile').style.display = 'inline-flex';
@@ -1064,9 +1086,7 @@
       });
     });
 
-    ['calcMaterial', 'calcInfill', 'manualWeight', 'calcQty'].forEach(id =>
-      document.getElementById(id).addEventListener('input', recalculate)
-    );
+    ['calcMaterial', 'calcInfill', 'manualWeight', 'calcQty'].forEach(id => document.getElementById(id).addEventListener('input', recalculate));
     document.querySelectorAll('.finish-cb').forEach(cb => cb.addEventListener('change', recalculate));
 
     function recalculate() {
@@ -1075,53 +1095,31 @@
       const infill = document.getElementById('calcInfill').value || '20';
       const qty = Math.max(1, Number(document.getElementById('calcQty').value) || 1);
       const manualW = Number(document.getElementById('manualWeight').value) || 0;
-
-      const dims = [
-        Number(document.getElementById('dimX').value) || 0,
-        Number(document.getElementById('dimY').value) || 0,
-        Number(document.getElementById('dimZ').value) || 0
-      ];
+      const dims = [Number(document.getElementById('dimX').value) || 0, Number(document.getElementById('dimY').value) || 0, Number(document.getElementById('dimZ').value) || 0];
       const maxD = p.maxDimsMm || [256, 256, 256];
-      const outOfBounds = dims.some((d, i) => d > 0 && d > maxD[i]);
+      const priceEl = document.getElementById('calcResultPrice'), hintEl = document.getElementById('calcResultHint');
 
-      let weightG = manualW;
-      if (!weightG && state.modelBaseVolumeCm3 > 0 && state.modelBaseDims) {
-        const scaleK = (dims[0] || state.modelBaseDims[0]) / Math.max(0.1, state.modelBaseDims[0]);
-        const volScaled = state.modelBaseVolumeCm3 * Math.pow(scaleK, 3);
-        const density = p.densities?.[mat] || 1.24;
-        const infillFactor = 0.25 + (Number(infill) / 100) * 0.75;
-        weightG = volScaled * density * infillFactor;
-      }
-
-      const finishSum = [...document.querySelectorAll('.finish-cb:checked')]
-        .reduce((acc, cb) => acc + (Number(p.finishCost?.[cb.value]) || 0), 0);
-
-      const priceEl = document.getElementById('calcResultPrice');
-      const hintEl = document.getElementById('calcResultHint');
-
-      if (outOfBounds) {
+      if (dims.some((d, i) => d > 0 && d > maxD[i])) {
         priceEl.textContent = 'По запросу';
         hintEl.textContent = `Габариты превышают область печати (${maxD.join('×')} мм).`;
         state.lastCalcQuote = null;
         return;
       }
 
-      if (!weightG) {
-        priceEl.textContent = '—';
-        hintEl.textContent = 'Загрузите файл или укажите вес вручную.';
-        state.lastCalcQuote = null;
-        return;
+      let weightG = manualW;
+      if (!weightG && state.modelBaseVolumeCm3 > 0 && state.modelBaseDims) {
+        const scaleK = (dims[0] || state.modelBaseDims[0]) / Math.max(0.1, state.modelBaseDims[0]);
+        const volScaled = state.modelBaseVolumeCm3 * Math.pow(scaleK, 3);
+        const density = p.densities?.[mat] || 1.24;
+        weightG = volScaled * density * (0.25 + (Number(infill) / 100) * 0.75);
       }
 
-      const ratePerG = Number(p.materials?.[mat]) || 4;
-      const infillMult = Number(p.infillMult?.[infill]) || 1;
-      const marginMult = Number(p.marginMult) || 1;
-      const setupFee = Number(p.setupFee) || 0;
-      const minOrder = Number(p.minOrder) || 0;
+      if (!weightG) { priceEl.textContent = '—'; hintEl.textContent = 'Загрузите файл или укажите вес вручную.'; state.lastCalcQuote = null; return; }
 
-      const unitRaw = (weightG * ratePerG * infillMult + finishSum) * marginMult;
+      const finishSum = [...document.querySelectorAll('.finish-cb:checked')].reduce((acc, cb) => acc + (Number(p.finishCost?.[cb.value]) || 0), 0);
+      const unitRaw = (weightG * (Number(p.materials?.[mat]) || 4) * (Number(p.infillMult?.[infill]) || 1) + finishSum) * (Number(p.marginMult) || 1);
       const discount = qty >= 20 ? 0.85 : qty >= 10 ? 0.9 : qty >= 5 ? 0.95 : 1;
-      const total = Math.max(minOrder, Math.round((unitRaw * qty * discount + setupFee)));
+      const total = Math.max(Number(p.minOrder) || 0, Math.round(unitRaw * qty * discount + (Number(p.setupFee) || 0)));
 
       priceEl.textContent = `${total.toLocaleString('ru-RU')} ₽`;
       hintEl.textContent = `Расчётный вес: ~${weightG.toFixed(1)} г/шт · ${mat}, заполнение ${infill}%`;
@@ -1140,8 +1138,7 @@
         fin: [...document.querySelectorAll('.finish-cb:checked')].map(c => c.value)
       };
       const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-      const url = `${location.origin}${location.pathname}#calc=${encodeURIComponent(encoded)}`;
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${location.origin}${location.pathname}#calc=${encodeURIComponent(encoded)}`);
       trackEvent('share_copy');
       toast('Ссылка на расчёт скопирована');
     });
@@ -1156,16 +1153,13 @@
         if (d.color) { state.selectedCalcColor = d.color; renderSwatches(document.getElementById('calcColors'), v => { state.selectedCalcColor = v; recalculate(); }, d.color); }
         if (Array.isArray(d.dims)) {
           state.isSyncingDims = true;
-          document.getElementById('dimX').value = d.dims[0] || '';
-          document.getElementById('dimY').value = d.dims[1] || '';
-          document.getElementById('dimZ').value = d.dims[2] || '';
+          document.getElementById('dimX').value = d.dims[0] || ''; document.getElementById('dimY').value = d.dims[1] || ''; document.getElementById('dimZ').value = d.dims[2] || '';
           state.isSyncingDims = false;
         }
         if (d.w) document.getElementById('manualWeight').value = d.w;
         if (d.qty) document.getElementById('calcQty').value = d.qty;
         if (Array.isArray(d.fin)) document.querySelectorAll('.finish-cb').forEach(cb => { cb.checked = d.fin.includes(cb.value); });
-        recalculate();
-        openModal('calcModal');
+        recalculate(); openModal('calcModal');
       } catch (_) {}
     }
 
@@ -1177,6 +1171,7 @@
       window.open(`https://t.me/${CONFIG.TELEGRAM_USERNAME}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
     });
 
+    // Админка
     document.getElementById('btnAdmin').addEventListener('click', async () => {
       openModal('adminModal');
       const { data: { session } } = await sb.auth.getSession();
@@ -1189,30 +1184,31 @@
       if (loggedIn) {
         renderAdminProducts();
         loadAdminAnalytics();
-        fillAdminConfigs();
+        renderColorsEditor();
+        renderContentEditors();
+        renderPricingEditor();
       }
     }
 
     document.getElementById('btnAdmLogin').addEventListener('click', async () => {
-      const email = document.getElementById('admEmail').value.trim();
-      const password = document.getElementById('admPass').value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('admEmail').value.trim(),
+        password: document.getElementById('admPass').value
+      });
       document.getElementById('admLoginErr').textContent = error ? error.message : '';
       if (!error) toggleAdminSession(true);
     });
 
-    document.getElementById('btnAdmLogout').addEventListener('click', async () => {
-      await sb.auth.signOut();
-      toggleAdminSession(false);
-    });
+    document.getElementById('btnAdmLogout').addEventListener('click', async () => { await sb.auth.signOut(); toggleAdminSession(false); });
 
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        ['tabProducts', 'tabAnalytics', 'tabContent', 'tabPricing'].forEach(id => {
+        ['tabProducts', 'tabAnalytics', 'tabColors', 'tabContent', 'tabPricing'].forEach(id => {
           document.getElementById(id).style.display = id === btn.dataset.tab ? 'block' : 'none';
         });
+        if (btn.dataset.tab === 'tabAnalytics') renderVisitsChart();
       });
     });
 
@@ -1234,33 +1230,38 @@
             <button class="btn btn-sm btn-danger del">✕</button>
           </td>
         `;
-        tr.querySelector('.edit').addEventListener('click', () => fillProductForm(p));
-        tr.querySelector('.dup').addEventListener('click', () => duplicateProduct(p));
-        tr.querySelector('.del').addEventListener('click', () => deleteProduct(p.id));
+        tr.querySelector('.edit').addEventListener('click', () => {
+          document.getElementById('prodId').value = p.id;
+          document.getElementById('prodName').value = p.name || '';
+          document.getElementById('prodCategory').value = p.category || 'Другое';
+          document.getElementById('prodPrice').value = p.price || 0;
+          document.getElementById('prodSort').value = p.sort_order || 0;
+          document.getElementById('prodPhotos').value = getProductPhotos(p).join('\n');
+          document.getElementById('prodDesc').value = p.description || '';
+          document.getElementById('prodHidden').checked = !!p.is_hidden;
+          document.getElementById('prodFormTitle').textContent = 'Редактирование товара';
+        });
+        tr.querySelector('.dup').addEventListener('click', async () => {
+          const { error } = await sb.from('products').insert({
+            name: `${p.name} (копия)`, category: p.category || 'Другое', price: p.price || 0,
+            sort_order: (p.sort_order || 0) + 1, gallery: getProductPhotos(p), image_url: p.image_url || '',
+            description: p.description || '', is_hidden: true
+          });
+          if (!error) { toast('Копия создана'); await loadData(); renderAdminProducts(); }
+        });
+        tr.querySelector('.del').addEventListener('click', async () => {
+          if (!confirm('Удалить товар?')) return;
+          const { error } = await sb.from('products').delete().eq('id', p.id);
+          if (!error) { toast('Удалено'); await loadData(); renderAdminProducts(); }
+        });
         body.appendChild(tr);
       });
     }
 
-    function fillProductForm(p) {
-      document.getElementById('prodId').value = p.id;
-      document.getElementById('prodName').value = p.name || '';
-      document.getElementById('prodCategory').value = p.category || 'Другое';
-      document.getElementById('prodPrice').value = p.price || 0;
-      document.getElementById('prodSort').value = p.sort_order || 0;
-      document.getElementById('prodPhotos').value = getProductPhotos(p).join('\n');
-      document.getElementById('prodDesc').value = p.description || '';
-      document.getElementById('prodHidden').checked = !!p.is_hidden;
-      document.getElementById('prodFormTitle').textContent = 'Редактирование товара';
-    }
-
     document.getElementById('btnResetProd').addEventListener('click', () => {
-      document.getElementById('prodId').value = '';
-      document.getElementById('prodName').value = '';
+      ['prodId', 'prodName', 'prodPrice', 'prodPhotos', 'prodDesc'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('prodCategory').value = 'Декор';
-      document.getElementById('prodPrice').value = '';
       document.getElementById('prodSort').value = '0';
-      document.getElementById('prodPhotos').value = '';
-      document.getElementById('prodDesc').value = '';
       document.getElementById('prodHidden').checked = false;
       document.getElementById('prodFormTitle').textContent = 'Новый товар';
     });
@@ -1273,99 +1274,273 @@
         category: document.getElementById('prodCategory').value.trim() || 'Другое',
         price: Number(document.getElementById('prodPrice').value) || 0,
         sort_order: Number(document.getElementById('prodSort').value) || 0,
-        gallery,
-        image_url: gallery[0] || '',
+        gallery, image_url: gallery[0] || '',
         description: document.getElementById('prodDesc').value.trim(),
         is_hidden: document.getElementById('prodHidden').checked
       };
       if (!payload.name) return toast('Укажите название');
-      const res = id
-        ? await sb.from('products').update(payload).eq('id', id)
-        : await sb.from('products').insert(payload);
+      const res = id ? await sb.from('products').update(payload).eq('id', id) : await sb.from('products').insert(payload);
       if (res.error) return toast('Ошибка сохранения');
-      toast('Сохранено');
-      await loadData();
-      renderAdminProducts();
+      toast('Сохранено'); await loadData(); renderAdminProducts();
     });
 
-    async function duplicateProduct(p) {
-      const { error } = await sb.from('products').insert({
-        name: `${p.name} (копия)`,
-        category: p.category || 'Другое',
-        price: p.price || 0,
-        sort_order: (p.sort_order || 0) + 1,
-        gallery: getProductPhotos(p),
-        image_url: p.image_url || '',
-        description: p.description || '',
-        is_hidden: true
-      });
-      if (error) return toast('Ошибка дублирования');
-      toast('Копия создана в черновиках');
-      await loadData();
-      renderAdminProducts();
-    }
-
-    async function deleteProduct(id) {
-      if (!confirm('Удалить товар?')) return;
-      const { error } = await sb.from('products').delete().eq('id', id);
-      if (error) return toast('Ошибка удаления');
-      toast('Удалено');
-      await loadData();
-      renderAdminProducts();
-    }
-
+    // Аналитика + SVG график
     async function loadAdminAnalytics() {
       const [{ data: visits }, { data: events }] = await Promise.all([
-        sb.from('daily_visits').select('*').order('visit_date', { ascending: false }).limit(30),
-        sb.from('analytics_events').select('*').order('event_date', { ascending: false }).limit(120)
+        sb.from('daily_visits').select('*').order('visit_date', { ascending: true }).limit(60),
+        sb.from('analytics_events').select('*').order('event_date', { ascending: false }).limit(200)
       ]);
-      const totalVisits = (visits || []).reduce((s, r) => s + Number(r.visits || 0), 0);
-      const sumEv = (t) => (events || []).filter(e => e.event_type === t).reduce((s, r) => s + Number(r.count || 0), 0);
+      state.visits = visits || [];
+      state.events = events || [];
+
+      const totalVisits = state.visits.reduce((s, r) => s + Number(r.visits || 0), 0);
       const totalViews = state.products.reduce((s, p) => s + Number(p.views || 0), 0);
+      const totalOrders = state.products.reduce((s, p) => s + Number(p.order_clicks || 0), 0);
+      const calcOpen = state.events.filter(e => e.event_type === 'calc_open').reduce((s, r) => s + Number(r.count || 0), 0);
 
       document.getElementById('analyticsKpis').innerHTML = `
-        <div class="kpi"><div class="val">${totalVisits}</div><div class="lbl">Визиты (30 дн.)</div></div>
+        <div class="kpi"><div class="val">${totalVisits}</div><div class="lbl">Визиты всего</div></div>
         <div class="kpi"><div class="val">${totalViews}</div><div class="lbl">Просмотры карточек</div></div>
-        <div class="kpi"><div class="val">${sumEv('calc_open')}</div><div class="lbl">Открытий калькулятора</div></div>
-        <div class="kpi"><div class="val">${sumEv('order_click')}</div><div class="lbl">Кликов «Заказать»</div></div>
+        <div class="kpi"><div class="val">${calcOpen}</div><div class="lbl">Открытий калькулятора</div></div>
+        <div class="kpi"><div class="val">${totalOrders}</div><div class="lbl">Кликов «Заказать»</div></div>
       `;
-      document.getElementById('visitsList').innerHTML = (visits || []).map(v => `<div>${v.visit_date}: <b>${v.visits}</b></div>`).join('') || 'Нет данных';
+      renderVisitsChart();
     }
 
-    function fillAdminConfigs() {
-      document.getElementById('cfgColorsJson').value = JSON.stringify(state.colors, null, 2);
-      document.getElementById('cfgReviewsJson').value = JSON.stringify(state.reviews, null, 2);
-      document.getElementById('cfgInfoJson').value = JSON.stringify(state.info, null, 2);
-      document.getElementById('cfgPricingJson').value = JSON.stringify(state.pricing, null, 2);
+    document.querySelectorAll('#chartRangeChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#chartRangeChips .chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.chartDays = Number(btn.dataset.days) || 14;
+        renderVisitsChart();
+      });
+    });
+
+    function renderVisitsChart() {
+      const svg = document.getElementById('visitsChart');
+      if (!svg) return;
+      const days = state.chartDays;
+      const map = new Map(state.visits.map(v => [String(v.visit_date).slice(0, 10), Number(v.visits || 0)]));
+      const points = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        points.push({ date: key, label: key.slice(5).split('-').reverse().join('.'), value: map.get(key) || 0 });
+      }
+
+      const w = 760, h = 210, padL = 36, padR = 16, padT = 14, padB = 30;
+      const maxVal = Math.max(1, ...points.map(p => p.value));
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2997ff';
+      const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#a1a1a6';
+      const border = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || 'rgba(128,128,128,0.25)';
+
+      const coords = points.map((p, idx) => {
+        const x = padL + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
+        const y = padT + plotH - (p.value / maxVal) * plotH;
+        return { ...p, x, y };
+      });
+
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      let html = `
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="${border}" />
+        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="${border}" stroke-dasharray="4 4" />
+        <text x="6" y="${padT + 4}" fill="${muted}" font-size="11">${maxVal}</text>
+        <text x="12" y="${padT + plotH + 3}" fill="${muted}" font-size="11">0</text>
+        <path d="${areaPath}" fill="${accent}" fill-opacity="0.16" />
+        <path d="${linePath}" fill="none" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round" />
+      `;
+
+      coords.forEach((c, idx) => {
+        const showLabel = idx === 0 || idx === coords.length - 1 || idx % Math.max(1, Math.floor(coords.length / 6)) === 0;
+        if (showLabel) {
+          html += `<text x="${c.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="${muted}" font-size="11">${c.label}</text>`;
+        }
+        html += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${accent}" data-idx="${idx}" style="cursor:pointer;" />`;
+      });
+
+      svg.innerHTML = html;
+      const tip = document.getElementById('chartTooltip');
+      svg.querySelectorAll('circle').forEach(circle => {
+        circle.addEventListener('mouseenter', () => {
+          const p = coords[Number(circle.dataset.idx)];
+          tip.textContent = `${p.date}: ${p.value} визитов`;
+        });
+      });
     }
+
+    // Редактор цветов (форма)
+    let draftColors = [];
+    function renderColorsEditor() {
+      draftColors = structuredClone(state.colors);
+      drawColorsEditor();
+    }
+    function drawColorsEditor() {
+      const wrap = document.getElementById('colorsEditorList');
+      wrap.innerHTML = '';
+      draftColors.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'panel-sub';
+        row.style.display = 'flex'; row.style.gap = '10px'; row.style.alignItems = 'center'; row.style.flexWrap = 'wrap';
+        row.innerHTML = `
+          <input type="color" class="color-picker" value="${c.hex || '#1d1d1f'}" />
+          <input class="input" style="flex:1;min-width:180px;" value="${escapeHtml(c.name || '')}" placeholder="Название цвета" />
+          <label style="display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" ${c.enabled !== false ? 'checked' : ''} /> В наличии</label>
+          <button class="btn btn-sm btn-danger">Удалить</button>
+        `;
+        row.querySelector('input[type="color"]').addEventListener('input', e => { draftColors[i].hex = e.target.value; });
+        row.querySelector('input[type="text"], .input').addEventListener('input', e => { draftColors[i].name = e.target.value; });
+        row.querySelector('input[type="checkbox"]').addEventListener('change', e => { draftColors[i].enabled = e.target.checked; });
+        row.querySelector('button').addEventListener('click', () => { draftColors.splice(i, 1); drawColorsEditor(); });
+        wrap.appendChild(row);
+      });
+    }
+    document.getElementById('btnAddColor').addEventListener('click', () => { draftColors.push({ name: 'Новый цвет', hex: '#0071e3', enabled: true }); drawColorsEditor(); });
+    document.getElementById('btnSaveColors').addEventListener('click', async () => { await saveSettingKey('colors_json', draftColors); });
+
+    // Редактор отзывов, доставки и FAQ (форма)
+    let draftReviews = [], draftFaq = [];
+    function renderContentEditors() {
+      document.getElementById('infoDelivery').value = state.info.delivery || '';
+      document.getElementById('infoPayment').value = state.info.payment || '';
+      draftReviews = structuredClone(state.reviews);
+      draftFaq = structuredClone(state.info.faq || []);
+      drawReviewsEditor();
+      drawFaqEditor();
+    }
+
+    function drawReviewsEditor() {
+      const wrap = document.getElementById('reviewsEditorList');
+      wrap.innerHTML = '';
+      draftReviews.forEach((r, i) => {
+        const box = document.createElement('div');
+        box.className = 'panel-sub';
+        box.innerHTML = `
+          <div class="form-row">
+            <div class="field"><label>Автор</label><input class="input r-author" value="${escapeHtml(r.author || '')}" /></div>
+            <div class="field"><label>Изделие</label><input class="input r-item" value="${escapeHtml(r.item || '')}" /></div>
+            <div class="field"><label>Фото/скриншот URL</label><input class="input r-img" value="${escapeHtml(r.image_url || '')}" /></div>
+          </div>
+          <div class="field"><label>Текст отзыва</label><textarea class="textarea r-text">${escapeHtml(r.text || '')}</textarea></div>
+          <button class="btn btn-sm btn-danger" style="margin-top:8px;">Удалить отзыв</button>
+        `;
+        box.querySelector('.r-author').addEventListener('input', e => { draftReviews[i].author = e.target.value; });
+        box.querySelector('.r-item').addEventListener('input', e => { draftReviews[i].item = e.target.value; });
+        box.querySelector('.r-img').addEventListener('input', e => { draftReviews[i].image_url = e.target.value; });
+        box.querySelector('.r-text').addEventListener('input', e => { draftReviews[i].text = e.target.value; });
+        box.querySelector('button').addEventListener('click', () => { draftReviews.splice(i, 1); drawReviewsEditor(); });
+        wrap.appendChild(box);
+      });
+    }
+
+    function drawFaqEditor() {
+      const wrap = document.getElementById('faqEditorList');
+      wrap.innerHTML = '';
+      draftFaq.forEach((item, i) => {
+        const box = document.createElement('div');
+        box.className = 'panel-sub';
+        box.innerHTML = `
+          <div class="field" style="margin-bottom:8px;"><label>Вопрос</label><input class="input f-q" value="${escapeHtml(item.q || '')}" /></div>
+          <div class="field"><label>Ответ</label><textarea class="textarea f-a">${escapeHtml(item.a || '')}</textarea></div>
+          <button class="btn btn-sm btn-danger" style="margin-top:8px;">Удалить вопрос</button>
+        `;
+        box.querySelector('.f-q').addEventListener('input', e => { draftFaq[i].q = e.target.value; });
+        box.querySelector('.f-a').addEventListener('input', e => { draftFaq[i].a = e.target.value; });
+        box.querySelector('button').addEventListener('click', () => { draftFaq.splice(i, 1); drawFaqEditor(); });
+        wrap.appendChild(box);
+      });
+    }
+
+    document.getElementById('btnAddReview').addEventListener('click', () => { draftReviews.push({ author: '', item: '', text: '', image_url: '' }); drawReviewsEditor(); });
+    document.getElementById('btnAddFaq').addEventListener('click', () => { draftFaq.push({ q: '', a: '' }); drawFaqEditor(); });
+
+    document.getElementById('btnSaveContentForm').addEventListener('click', async () => {
+      const infoPayload = {
+        delivery: document.getElementById('infoDelivery').value.trim(),
+        payment: document.getElementById('infoPayment').value.trim(),
+        faq: draftFaq
+      };
+      await Promise.all([saveSettingKey('reviews_json', draftReviews), saveSettingKey('info_blocks_json', infoPayload)]);
+    });
+
+    // Редактор тарифов (форма)
+    function renderPricingEditor() {
+      const p = state.pricing;
+      document.getElementById('cfgSetupFee').value = p.setupFee ?? 150;
+      document.getElementById('cfgMinOrder').value = p.minOrder ?? 500;
+      document.getElementById('cfgMarginMult').value = p.marginMult ?? 1.0;
+      document.getElementById('cfgMaxX').value = p.maxDimsMm?.[0] ?? 256;
+      document.getElementById('cfgMaxY').value = p.maxDimsMm?.[1] ?? 256;
+      document.getElementById('cfgMaxZ').value = p.maxDimsMm?.[2] ?? 256;
+
+      document.getElementById('cfgInfill20').value = p.infillMult?.['20'] ?? 1.0;
+      document.getElementById('cfgInfill50').value = p.infillMult?.['50'] ?? 1.25;
+      document.getElementById('cfgInfill100').value = p.infillMult?.['100'] ?? 1.55;
+
+      document.getElementById('cfgFinSanding').value = p.finishCost?.sanding ?? 350;
+      document.getElementById('cfgFinPainting').value = p.finishCost?.painting ?? 900;
+      document.getElementById('cfgFinInserts').value = p.finishCost?.inserts ?? 250;
+
+      const wrap = document.getElementById('materialsEditorList');
+      wrap.innerHTML = '';
+      Object.keys(p.materials).forEach(mat => {
+        const row = document.createElement('div');
+        row.className = 'form-row';
+        row.style.alignItems = 'end';
+        row.innerHTML = `
+          <label style="display:flex;gap:6px;align-items:center;padding-bottom:8px;">
+            <input type="checkbox" class="mat-en" data-mat="${mat}" ${p.enabledMaterials?.[mat] !== false ? 'checked' : ''} /> <strong>${mat}</strong>
+          </label>
+          <div class="field"><label>₽ / г</label><input class="input mat-rate" data-mat="${mat}" type="number" step="0.1" value="${p.materials[mat]}" /></div>
+          <div class="field"><label>Плотность, г/см³</label><input class="input mat-dens" data-mat="${mat}" type="number" step="0.01" value="${p.densities?.[mat] ?? 1.24}" /></div>
+        `;
+        wrap.appendChild(row);
+      });
+    }
+
+    document.getElementById('btnSavePricingForm').addEventListener('click', async () => {
+      const materials = {}, enabledMaterials = {}, densities = {};
+      document.querySelectorAll('.mat-rate').forEach(el => {
+        const mat = el.dataset.mat;
+        materials[mat] = Number(el.value) || 0;
+        enabledMaterials[mat] = document.querySelector(`.mat-en[data-mat="${mat}"]`)?.checked ?? true;
+        densities[mat] = Number(document.querySelector(`.mat-dens[data-mat="${mat}"]`)?.value) || 1.24;
+      });
+      const payload = {
+        materials, enabledMaterials, densities,
+        infillMult: {
+          '20': Number(document.getElementById('cfgInfill20').value) || 1.0,
+          '50': Number(document.getElementById('cfgInfill50').value) || 1.25,
+          '100': Number(document.getElementById('cfgInfill100').value) || 1.55
+        },
+        finishCost: {
+          sanding: Number(document.getElementById('cfgFinSanding').value) || 0,
+          painting: Number(document.getElementById('cfgFinPainting').value) || 0,
+          inserts: Number(document.getElementById('cfgFinInserts').value) || 0
+        },
+        setupFee: Number(document.getElementById('cfgSetupFee').value) || 0,
+        minOrder: Number(document.getElementById('cfgMinOrder').value) || 0,
+        marginMult: Number(document.getElementById('cfgMarginMult').value) || 1.0,
+        maxDimsMm: [
+          Number(document.getElementById('cfgMaxX').value) || 256,
+          Number(document.getElementById('cfgMaxY').value) || 256,
+          Number(document.getElementById('cfgMaxZ').value) || 256
+        ]
+      };
+      await saveSettingKey('calc_pricing_json', payload);
+    });
 
     async function saveSettingKey(key, value) {
       const { error } = await sb.from('settings').upsert({ key, value }, { onConflict: 'key' });
       if (error) return toast(`Ошибка: ${key}`);
-      toast(`Сохранено: ${key}`);
+      toast('Сохранено');
       await loadData();
     }
 
-    document.getElementById('btnSaveContentCfg').addEventListener('click', async () => {
-      try {
-        const c = JSON.parse(document.getElementById('cfgColorsJson').value);
-        const r = JSON.parse(document.getElementById('cfgReviewsJson').value);
-        const info = JSON.parse(document.getElementById('cfgInfoJson').value);
-        await Promise.all([
-          saveSettingKey('colors_json', c),
-          saveSettingKey('reviews_json', r),
-          saveSettingKey('info_blocks_json', info)
-        ]);
-      } catch { toast('Проверьте синтаксис JSON'); }
-    });
-
-    document.getElementById('btnSavePricingCfg').addEventListener('click', async () => {
-      try {
-        const pricing = JSON.parse(document.getElementById('cfgPricingJson').value);
-        await saveSettingKey('calc_pricing_json', pricing);
-      } catch { toast('Проверьте синтаксис JSON'); }
-    });
-
+    // Экспорт JSON / CSV
     document.getElementById('btnExportJson').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({ products: state.products, settings: state.settings }, null, 2)], { type: 'application/json' });
       downloadBlob(blob, `backup_3d_catalog_${new Date().toISOString().slice(0, 10)}.json`);
