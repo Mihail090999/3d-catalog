@@ -402,7 +402,7 @@
       background: var(--surface);
       border-radius: 24px;
       width: 100%;
-      max-width: 600px;
+      max-width: 620px;
       max-height: 92vh;
       overflow-y: auto;
       box-shadow: var(--shadow-lg);
@@ -688,8 +688,8 @@
     .admin-mat-card,
     .admin-infill-row {
       display: grid;
-      grid-template-columns: 92px 1fr auto;
-      gap: 10px;
+      grid-template-columns: 74px 1fr 1fr auto;
+      gap: 8px;
       align-items: center;
       background: var(--bg);
       padding: 10px 12px;
@@ -697,8 +697,15 @@
       margin-bottom: 8px;
     }
 
+    .admin-col-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+      display: block;
+    }
+
     .admin-infill-row {
-      grid-template-columns: 1.2fr 0.8fr 0.8fr auto;
+      grid-template-columns: 1.2fr 0.7fr 0.8fr auto;
     }
 
     .toggle-label {
@@ -917,7 +924,7 @@
       <div class="form-modal-body">
         <h2>Тарифы калькулятора</h2>
         <form id="pricingForm">
-          <h3>Материалы (цена за катушку 1 кг / 1000 г и доступность)</h3>
+          <h3>Материалы (себестоимость катушки 1 кг, наценка и доступность — клиенту не показываются)</h3>
           <div id="adminMaterialsList"></div>
 
           <h3>Максимальные размеры печати (мм)</h3>
@@ -1109,16 +1116,17 @@
 
     const DEFAULT_PRICING = {
       materials: {
-        PLA: { spoolPriceKg: 1300, density: 1.24, enabled: true },
-        PETG: { spoolPriceKg: 1500, density: 1.27, enabled: true },
-        ABS: { spoolPriceKg: 1600, density: 1.04, enabled: false },
-        TPU: { spoolPriceKg: 2100, density: 1.21, enabled: false },
-        RESIN: { spoolPriceKg: 3200, density: 1.15, enabled: false }
+        PLA: { spoolPriceKg: 1300, marginMult: 2.5, density: 1.24, enabled: true },
+        PETG: { spoolPriceKg: 1500, marginMult: 2.5, density: 1.27, enabled: true },
+        ABS: { spoolPriceKg: 1600, marginMult: 2.6, density: 1.04, enabled: false },
+        TPU: { spoolPriceKg: 2100, marginMult: 2.7, density: 1.21, enabled: false },
+        RESIN: { spoolPriceKg: 3200, marginMult: 2.4, density: 1.15, enabled: false }
       },
       infills: [
-        { label: '20%', pct: 20, mult: 1.0 },
-        { label: '50%', pct: 50, mult: 1.25 },
-        { label: '100%', pct: 100, mult: 1.55 }
+        { label: 'Минимальное', pct: 5, mult: 0.95 },
+        { label: 'Облегченное', pct: 8, mult: 0.98 },
+        { label: 'Стандартное', pct: 15, mult: 1.0 },
+        { label: 'Плотное', pct: 20, mult: 1.08 }
       ],
       finishCost: { sanding: 350, painting: 900, inserts: 250 },
       setupFee: 150,
@@ -1133,7 +1141,7 @@
 
     // Состояние калькулятора
     let calcMode = 'stl';
-    let stlData = null; // { name, baseVolumeCm3, baseDimsMm: [x, y, z] }
+    let stlData = null;
     let baseDimsMm = [100, 80, 60];
     let baseVolumeCm3 = 65;
     let scaleFactor = 1;
@@ -1244,15 +1252,9 @@
           if (src && typeof src === 'object') {
             mergedMaterials[key] = {
               spoolPriceKg: Number.isFinite(Number(src.spoolPriceKg)) ? Number(src.spoolPriceKg) : def.spoolPriceKg,
+              marginMult: Number.isFinite(Number(src.marginMult)) ? Number(src.marginMult) : def.marginMult,
               density: Number.isFinite(Number(src.density)) ? Number(src.density) : def.density,
               enabled: typeof src.enabled === 'boolean' ? src.enabled : def.enabled
-            };
-          } else if (typeof src === 'number') {
-            // Совместимость со старым форматом (цена за грамм -> за кг)
-            mergedMaterials[key] = {
-              spoolPriceKg: Math.round(src * 1000),
-              density: def.density,
-              enabled: def.enabled
             };
           } else {
             mergedMaterials[key] = { ...def };
@@ -1260,12 +1262,11 @@
         }
 
         const infills = Array.isArray(parsed.infills) && parsed.infills.length > 0
-          ? parsed.infills
-              .map(x => ({
-                label: String(x.label || `${x.pct || 20}%`),
-                pct: Number.isFinite(Number(x.pct)) ? Number(x.pct) : 20,
-                mult: Number.isFinite(Number(x.mult)) ? Number(x.mult) : 1.0
-              }))
+          ? parsed.infills.map(x => ({
+              label: String(x.label || `${x.pct || 15}%`),
+              pct: Number.isFinite(Number(x.pct)) ? Number(x.pct) : 15,
+              mult: Number.isFinite(Number(x.mult)) ? Number(x.mult) : 1.0
+            }))
           : structuredClone(DEFAULT_PRICING.infills);
 
         pricing = {
@@ -1373,7 +1374,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Открытие карточки товара + учёт просмотра для всех посетителей
     window.openProductModal = async function(id) {
       const product = products.find(p => p.id === id);
       if (!product) return;
@@ -1408,8 +1408,9 @@
       const enabledKeys = Object.keys(MATERIAL_META).filter(k => pricing.materials[k]?.enabled);
       if (enabledKeys.length > 0) {
         const prev = matSelect.value;
+        // Клиенту показываем только название материала — без себестоимости катушки и наценки
         matSelect.innerHTML = enabledKeys
-          .map(k => `<option value="${k}">${MATERIAL_META[k]} — ${pricing.materials[k].spoolPriceKg} ₽/кг</option>`)
+          .map(k => `<option value="${k}">${MATERIAL_META[k]}</option>`)
           .join('');
         matSelect.value = enabledKeys.includes(prev) ? prev : enabledKeys[0];
       } else {
@@ -1421,7 +1422,12 @@
       infillSelect.innerHTML = pricing.infills
         .map((inf, idx) => `<option value="${idx}">${escapeHtml(inf.label)} (${inf.pct}%)</option>`)
         .join('');
-      infillSelect.value = pricing.infills[Number(prevInfill)] ? prevInfill : '0';
+      if (pricing.infills[Number(prevInfill)]) {
+        infillSelect.value = prevInfill;
+      } else {
+        const idx15 = pricing.infills.findIndex(x => Number(x.pct) === 15);
+        infillSelect.value = idx15 >= 0 ? String(idx15) : '0';
+      }
 
       const finishList = document.getElementById('calcFinishList');
       finishList.innerHTML = Object.keys(FINISH_META).map(key => {
@@ -1555,12 +1561,13 @@
     function recalculateQuote() {
       const matKey = document.getElementById('calcMaterial').value;
       const infillIdx = Number.parseInt(document.getElementById('calcInfill').value, 10) || 0;
-      const infillCfg = pricing.infills[infillIdx] || { label: '20%', pct: 20, mult: 1.0 };
+      const infillCfg = pricing.infills[infillIdx] || { label: 'Стандартное', pct: 15, mult: 1.0 };
       const qtyRaw = Number.parseInt(document.getElementById('calcQty').value, 10);
       const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(qtyRaw, 10000) : 1;
 
       const matCfg = pricing.materials[matKey];
-      const pricePerG = matCfg ? Number(matCfg.spoolPriceKg) / 1000 : 1.3;
+      const costPerG = matCfg ? Number(matCfg.spoolPriceKg) / 1000 : 1.3;
+      const marginMult = matCfg ? Number(matCfg.marginMult ?? 2.5) : 2.5;
       const density = matCfg ? Number(matCfg.density) : 1.24;
 
       const finishSum = Array.from(selectedFinishes).reduce(
@@ -1614,7 +1621,8 @@
         warnEl.style.display = 'none';
       }
 
-      const unitPrice = weightG * pricePerG * Number(infillCfg.mult) + finishSum + setupFee;
+      // Расчётная цена материала для клиента = себес/г * наценка * коэф. заполнения
+      const unitPrice = weightG * costPerG * marginMult * Number(infillCfg.mult) + finishSum + setupFee;
       const finalTotal = Math.max(minOrder, unitPrice * qty);
 
       document.getElementById('calcWeightOut').textContent = `${weightG} г`;
@@ -1630,7 +1638,7 @@
         `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
         `• Габариты: ${currentDims.join(' × ')} мм (масштаб ×${scaleFactor.toFixed(2)})`,
         `• Материал: ${matCfg ? MATERIAL_META[matKey] : 'не выбран'}`,
-        `• Заполнение: ${infillCfg.label}`,
+        `• Заполнение: ${infillCfg.label} (${infillCfg.pct}%)`,
         `• Допы: ${finishNames.length ? finishNames.join(', ') : 'нет'}`,
         `• Вес 1 шт.: ${weightG} г`,
         `• Тираж: ${qty} шт.`,
@@ -1722,12 +1730,19 @@
     function renderAdminPricingLists() {
       const matContainer = document.getElementById('adminMaterialsList');
       matContainer.innerHTML = Object.keys(MATERIAL_META).map(key => {
-        const m = pricing.materials[key] || { spoolPriceKg: 1300, density: 1.24, enabled: true };
+        const m = pricing.materials[key] || { spoolPriceKg: 1300, marginMult: 2.5, density: 1.24, enabled: true };
         return `
           <div class="admin-mat-card">
             <strong>${key}</strong>
-            <input type="number" class="form-control" data-mat-price="${key}" min="0" step="10" value="${m.spoolPriceKg}" placeholder="₽ / кг" />
-            <label class="toggle-label">
+            <div>
+              <span class="admin-col-label">Катушка 1 кг (₽)</span>
+              <input type="number" class="form-control" data-mat-price="${key}" min="0" step="10" value="${m.spoolPriceKg}" />
+            </div>
+            <div>
+              <span class="admin-col-label">Наценка (×)</span>
+              <input type="number" class="form-control" data-mat-margin="${key}" min="1" max="20" step="0.1" value="${m.marginMult ?? 2.5}" />
+            </div>
+            <label class="toggle-label" style="margin-top: 14px;">
               <input type="checkbox" data-mat-enabled="${key}" ${m.enabled ? 'checked' : ''} />
               В наличии
             </label>
@@ -1738,10 +1753,19 @@
       const infContainer = document.getElementById('adminInfillsList');
       infContainer.innerHTML = draftInfills.map((inf, idx) => `
         <div class="admin-infill-row">
-          <input type="text" class="form-control" data-inf-label="${idx}" value="${escapeHtml(inf.label)}" placeholder="Название (20%)" required />
-          <input type="number" class="form-control" data-inf-pct="${idx}" min="1" max="100" step="1" value="${inf.pct}" placeholder="%" required />
-          <input type="number" class="form-control" data-inf-mult="${idx}" min="0.5" max="5" step="0.05" value="${inf.mult}" placeholder="Коэф." required />
-          <button type="button" class="btn btn-danger btn-sm" data-inf-del="${idx}">✕</button>
+          <div>
+            <span class="admin-col-label">Название</span>
+            <input type="text" class="form-control" data-inf-label="${idx}" value="${escapeHtml(inf.label)}" required />
+          </div>
+          <div>
+            <span class="admin-col-label">% заполнения</span>
+            <input type="number" class="form-control" data-inf-pct="${idx}" min="1" max="100" step="1" value="${inf.pct}" required />
+          </div>
+          <div>
+            <span class="admin-col-label">Коэф. цены</span>
+            <input type="number" class="form-control" data-inf-mult="${idx}" min="0.5" max="5" step="0.01" value="${inf.mult}" required />
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top: 14px;" data-inf-del="${idx}">✕</button>
         </div>
       `).join('');
 
@@ -1759,15 +1783,15 @@
     function syncDraftInfillsFromDom() {
       const rows = document.querySelectorAll('#adminInfillsList .admin-infill-row');
       draftInfills = Array.from(rows).map((row, idx) => ({
-        label: row.querySelector(`[data-inf-label="${idx}"]`).value.trim() || '20%',
-        pct: Number(row.querySelector(`[data-inf-pct="${idx}"]`).value) || 20,
+        label: row.querySelector(`[data-inf-label="${idx}"]`).value.trim() || 'Стандартное',
+        pct: Number(row.querySelector(`[data-inf-pct="${idx}"]`).value) || 15,
         mult: Number(row.querySelector(`[data-inf-mult="${idx}"]`).value) || 1.0
       }));
     }
 
     document.getElementById('btnAddInfill').addEventListener('click', () => {
       syncDraftInfillsFromDom();
-      draftInfills.push({ label: '75%', pct: 75, mult: 1.4 });
+      draftInfills.push({ label: 'Усиленное', pct: 50, mult: 1.25 });
       renderAdminPricingLists();
     });
 
@@ -1797,8 +1821,10 @@
 
       for (const key of Object.keys(MATERIAL_META)) {
         const priceInput = document.querySelector(`[data-mat-price="${key}"]`);
+        const marginInput = document.querySelector(`[data-mat-margin="${key}"]`);
         const enabledInput = document.querySelector(`[data-mat-enabled="${key}"]`);
         pricing.materials[key].spoolPriceKg = Math.max(0, Number(priceInput.value) || 0);
+        pricing.materials[key].marginMult = Math.max(1, Number(marginInput.value) || 2.5);
         pricing.materials[key].enabled = Boolean(enabledInput.checked);
       }
 
