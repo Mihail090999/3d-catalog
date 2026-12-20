@@ -2,2468 +2,1398 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Studio — Каталог работ</title>
-  <!-- Подключение Supabase JS SDK -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Studio — Каталог 3D-печати и калькулятор</title>
+  <meta name="description" content="Каталог 3D-печати на заказ, расчёт стоимости по STL и 3MF с 3D-предпросмотром, выбор материалов и цветов." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="3D Studio — Каталог 3D-печати и калькулятор" />
+  <meta property="og:description" content="Загрузка STL и 3MF, 3D-просмотр, подбор цвета и быстрый заказ в Telegram." />
+  <meta property="og:url" content="https://mihail090999.github.io/" />
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
   <style>
     :root {
       --bg: #f5f5f7;
       --surface: #ffffff;
-      --surface-muted: #fafafa;
-      --media-bg: #ececef;
-      --text-primary: #1d1d1f;
-      --text-secondary: #6e6e73;
+      --surface-2: #f0f0f3;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --border: rgba(0, 0, 0, 0.1);
       --accent: #0071e3;
       --accent-hover: #0077ed;
-      --danger: #ff3b30;
-      --warning-bg: #fff8e6;
-      --warning-text: #8a5a00;
-      --header-bg: rgba(245, 245, 247, 0.82);
-      --border: rgba(0, 0, 0, 0.08);
-      --card-border: rgba(0, 0, 0, 0.04);
-      --btn-secondary-bg: rgba(0, 0, 0, 0.06);
-      --btn-secondary-hover: rgba(0, 0, 0, 0.1);
-      --badge-ok-bg: #e8f5e9;
-      --badge-ok-text: #1b5e20;
-      --radius-lg: 20px;
-      --radius-md: 14px;
-      --radius-sm: 10px;
-      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.04);
-      --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
-      --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.16);
-      --transition: all 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+      --danger: #d93829;
+      --ok: #1b873f;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      --radius: 18px;
     }
 
     [data-theme="dark"] {
-      --bg: #0f0f12;
-      --surface: #1c1c20;
-      --surface-muted: #242429;
-      --media-bg: #2a2a30;
-      --text-primary: #f5f5f7;
-      --text-secondary: #a1a1a6;
-      --accent: #2997ff;
-      --accent-hover: #40a9ff;
-      --danger: #ff453a;
-      --warning-bg: rgba(255, 180, 0, 0.14);
-      --warning-text: #ffd25a;
-      --header-bg: rgba(15, 15, 18, 0.82);
+      --bg: #0b0b0d;
+      --surface: #16161a;
+      --surface-2: #202026;
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
       --border: rgba(255, 255, 255, 0.12);
-      --card-border: rgba(255, 255, 255, 0.07);
-      --btn-secondary-bg: rgba(255, 255, 255, 0.1);
-      --btn-secondary-hover: rgba(255, 255, 255, 0.16);
-      --badge-ok-bg: rgba(48, 209, 88, 0.18);
-      --badge-ok-text: #63e685;
-      --shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.28);
-      --shadow-md: 0 10px 34px rgba(0, 0, 0, 0.42);
-      --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.65);
+      --accent: #2997ff;
+      --accent-hover: #40a4ff;
+      --danger: #ff453a;
+      --ok: #30d158;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+    a { color: var(--accent); text-decoration: none; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
-      color: var(--text-primary);
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 
-    /* Навигация в стиле Apple */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--header-bg);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(16px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
       border-bottom: 1px solid var(--border);
     }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 64px; }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .nav-container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--text-primary);
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--text-primary);
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    /* Кнопки */
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      padding: 9px 18px;
-      border-radius: 980px;
-      border: none;
-      cursor: pointer;
-      transition: var(--transition);
-      text-decoration: none;
-      white-space: nowrap;
+      border: 1px solid var(--border); background: var(--surface);
+      padding: 8px 14px; border-radius: 12px; font-weight: 500; font-size: 14px;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s ease;
     }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 10px; }
 
-    .btn-primary {
-      background-color: var(--accent);
-      color: #fff;
+    .hero { padding: 44px 0 24px; text-align: center; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(28px, 5vw, 46px); letter-spacing: -0.03em; }
+    .hero p { margin: 0 auto 20px; max-width: 640px; color: var(--muted); }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
     }
-
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-      transform: translateY(-1px);
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
     }
-
-    .btn-secondary {
-      background-color: var(--btn-secondary-bg);
-      color: var(--text-primary);
+    .chip.active { background: var(--accent); color: #fff; border-color: transparent; }
+    .search-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .input, .select, .textarea {
+      border: 1px solid var(--border); background: var(--surface);
+      border-radius: 12px; padding: 9px 12px; font-size: 14px; outline: none;
     }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+    .textarea { width: 100%; min-height: 84px; resize: vertical; }
 
-    .btn-secondary:hover {
-      background-color: var(--btn-secondary-hover);
-    }
-
-    .btn-wholesale {
-      background: linear-gradient(135deg, #111827, #1f2937);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    [data-theme="dark"] .btn-wholesale {
-      background: linear-gradient(135deg, #2d3748, #4a5568);
-      color: #fff;
-    }
-
-    .btn-wholesale:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
-
-    .btn-danger {
-      background-color: rgba(255, 59, 48, 0.14);
-      color: var(--danger);
-    }
-
-    .btn-danger:hover {
-      background-color: var(--danger);
-      color: #fff;
-    }
-
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 13px;
-    }
-
-    .btn-block {
-      width: 100%;
-      padding: 13px 20px;
-      font-size: 15px;
-    }
-
-    /* Плавное появление кнопки опта */
-    .wholesale-action-wrap {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transform: translateY(8px) scale(0.98);
-      margin-top: 0;
-      overflow: hidden;
-      pointer-events: none;
-      transition:
-        grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.26s ease,
-        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-        margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .wholesale-action-wrap.visible {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      margin-top: 10px;
-      pointer-events: auto;
-    }
-
-    .wholesale-action-inner {
-      min-height: 0;
-    }
-
-    /* Главный контейнер */
-    main {
-      max-width: 1120px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 40px 20px 60px;
-      flex: 1;
-    }
-
-    .hero {
-      text-align: center;
-      margin-bottom: 40px;
-    }
-
-    .hero h1 {
-      font-size: clamp(32px, 5vw, 48px);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-      margin-bottom: 12px;
-    }
-
-    .hero p {
-      font-size: clamp(16px, 2vw, 19px);
-      color: var(--text-secondary);
-      max-width: 620px;
-      margin: 0 auto 20px;
-    }
-
-    /* Панель управления (видна только админу) */
-    .admin-bar {
-      display: none;
-      background: var(--surface);
-      border-radius: var(--radius-md);
-      padding: 16px 20px;
-      margin-bottom: 28px;
-      box-shadow: var(--shadow-sm);
-      border: 1px solid var(--card-border);
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .admin-bar.active {
-      display: flex;
-    }
-
-    .admin-bar-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .admin-badge {
-      background: var(--badge-ok-bg);
-      color: var(--badge-ok-text);
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 980px;
-      font-weight: 500;
-    }
-
-    .admin-visits-badge {
-      background: rgba(0, 113, 227, 0.14);
-      color: var(--accent);
-      font-size: 12px;
-      padding: 3px 10px;
-      border-radius: 980px;
-      font-weight: 500;
-    }
-
-    .admin-bar-buttons {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    /* Сетка каталога */
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 24px;
-    }
-
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 18px; }
     .card {
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-      transition: var(--transition);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      border: 1px solid var(--card-border);
-      position: relative;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
     }
+    .card-img-wrap { position: relative; aspect-ratio: 4/3; background: var(--surface-2); overflow: hidden; cursor: pointer; }
+    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .card-title { margin: 0; font-size: 17px; font-weight: 600; cursor: pointer; }
+    .card-price { font-weight: 700; font-size: 16px; }
+    .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
 
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-md);
+    .section { margin-top: 52px; }
+    .section h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -0.02em; }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    details.faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+    details.faq-item summary { font-weight: 600; cursor: pointer; }
+    details.faq-item p { margin: 10px 0 0; color: var(--muted); }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; font-size: 13px; background: var(--surface-2);
     }
+    .swatch.active { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+    .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.25); flex-shrink: 0; }
 
-    .card-img-wrap {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      background: var(--media-bg);
-      overflow: hidden;
-      position: relative;
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+      background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); padding: 16px; overflow-y: auto;
     }
-
-    .card-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.4s ease;
-    }
-
-    .card:hover .card-img-wrap img {
-      transform: scale(1.03);
-    }
-
-    .card-body {
-      padding: 18px 20px 20px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
-
-    .card-title {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      margin-bottom: 6px;
-      color: var(--text-primary);
-    }
-
-    .card-meta {
-      font-size: 13px;
-      color: var(--text-secondary);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 14px;
-      margin-bottom: 14px;
-    }
-
-    .card-footer {
-      margin-top: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .card-price {
-      font-size: 19px;
-      font-weight: 600;
-      color: var(--text-primary);
-      letter-spacing: -0.01em;
-    }
-
-    .card-admin-actions {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 20px 16px;
-      border-top: 1px solid var(--border);
-      background: var(--surface-muted);
-    }
-
-    body.is-admin .card-admin-actions {
-      display: flex;
-    }
-
-    .card-views-count {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-right: auto;
-      font-weight: 500;
-    }
-
-    /* Состояния загрузки и пустого каталога */
-    .state-message {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 60px 20px;
-      color: var(--text-secondary);
-      font-size: 16px;
-    }
-
-    /* Модальные окна */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.52);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 1000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-      opacity: 1;
-    }
-
+    .modal-backdrop.open { display: flex; }
     .modal {
-      background: var(--surface);
-      border-radius: 24px;
-      width: 100%;
-      max-width: 620px;
-      max-height: 92vh;
-      overflow-y: auto;
-      box-shadow: var(--shadow-lg);
-      border: 1px solid var(--card-border);
-      position: relative;
-      animation: modalUp 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+      width: 100%; max-width: 860px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px; box-shadow: var(--shadow);
     }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .modal-head h3 { margin: 0; font-size: 20px; }
 
-    .modal.modal-wide {
-      max-width: 760px;
+    .gallery-main { aspect-ratio: 16/10; background: var(--surface-2); border-radius: 14px; overflow: hidden; margin-bottom: 10px; }
+    .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .gallery-thumbs img { width: 68px; height: 52px; object-fit: cover; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
+    .gallery-thumbs img.active { border-color: var(--accent); }
+
+    .calc-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 780px) { .calc-layout { grid-template-columns: 1fr; } }
+    .viewer-box {
+      position: relative; height: 320px; border-radius: 14px; overflow: hidden;
+      background: var(--surface-2); border: 1px solid var(--border);
     }
-
-    @keyframes modalUp {
-      from {
-        transform: translateY(20px) scale(0.98);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0) scale(1);
-        opacity: 1;
-      }
+    .viewer-overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 16px; text-align: center; color: var(--muted); gap: 8px;
     }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
 
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: none;
-      background: var(--btn-secondary-bg);
-      color: var(--text-primary);
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      transition: var(--transition);
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--surface-2); border-radius: 14px; padding: 12px; }
+    .kpi .val { font-size: 22px; font-weight: 700; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+
+    .admin-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; vertical-align: middle; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 120;
+      background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px;
+      font-size: 14px; opacity: 0; transform: translateY(8px); transition: 0.2s ease; pointer-events: none;
     }
-
-    .modal-close:hover {
-      background: var(--btn-secondary-hover);
-    }
-
-    /* Детали товара в модальном окне */
-    .product-modal-img {
-      width: 100%;
-      max-height: 360px;
-      object-fit: cover;
-      display: block;
-      background: var(--media-bg);
-    }
-
-    .product-modal-body {
-      padding: 24px;
-    }
-
-    .product-modal-title {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-    }
-
-    .product-modal-price {
-      font-size: 22px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 18px;
-    }
-
-    .spec-list {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .spec-item {
-      background: var(--bg);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-    }
-
-    .spec-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-bottom: 2px;
-    }
-
-    .spec-value {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    /* Формы (Админка, Вход, Настройки, Калькулятор) */
-    .form-modal-body {
-      padding: 28px 24px 24px;
-    }
-
-    .form-modal-body h2 {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 20px;
-      padding-right: 32px;
-    }
-
-    .form-modal-body h3 {
-      font-size: 15px;
-      font-weight: 600;
-      margin: 18px 0 10px;
-      color: var(--text-primary);
-    }
-
-    .form-group {
-      margin-bottom: 16px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .form-control {
-      width: 100%;
-      padding: 11px 14px;
-      font-family: inherit;
-      font-size: 15px;
-      color: var(--text-primary);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      outline: none;
-      transition: var(--transition);
-    }
-
-    .form-control:focus {
-      background: var(--surface);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .form-row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    .image-preview {
-      width: 100%;
-      max-height: 180px;
-      object-fit: cover;
-      border-radius: var(--radius-sm);
-      margin-top: 8px;
-      display: none;
-      background: var(--media-bg);
-    }
-
-    .form-error {
-      color: var(--danger);
-      font-size: 13px;
-      margin-bottom: 12px;
-      display: none;
-    }
-
-    .calc-warning {
-      background: var(--warning-bg);
-      color: var(--warning-text);
-      font-size: 13px;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 14px;
-      display: none;
-    }
-
-    .calc-summary {
-      background: var(--bg);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-
-    .calc-summary-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .calc-summary-total {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text-primary);
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-      margin-top: 6px;
-    }
-
-    .calc-note {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-top: 6px;
-    }
-
-    .file-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .segmented {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--bg);
-      padding: 3px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 16px;
-      gap: 4px;
-    }
-
-    .segmented.segmented-3 {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .segmented button {
-      border: none;
-      background: transparent;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: var(--transition);
-    }
-
-    .segmented button.active {
-      background: var(--surface);
-      color: var(--text-primary);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
-    }
-
-    .checklist {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .check-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg);
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .check-item input {
-      accent-color: var(--accent);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    .admin-mat-card,
-    .admin-infill-row {
-      display: grid;
-      grid-template-columns: 74px 1fr 1fr auto;
-      gap: 8px;
-      align-items: center;
-      background: var(--bg);
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 8px;
-    }
-
-    .admin-col-label {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-bottom: 3px;
-      display: block;
-    }
-
-    .admin-infill-row {
-      grid-template-columns: 1.2fr 0.7fr 0.8fr auto;
-    }
-
-    .toggle-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--text-secondary);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    /* Статистика */
-    .stats-kpis {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .stat-card {
-      background: var(--bg);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      border: 1px solid var(--border);
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-bottom: 4px;
-    }
-
-    .stat-value {
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--text-primary);
-      letter-spacing: -0.02em;
-    }
-
-    .chart-box {
-      background: var(--bg);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      border: 1px solid var(--border);
-      position: relative;
-    }
-
-    .chart-svg {
-      width: 100%;
-      height: 240px;
-      display: block;
-      overflow: visible;
-    }
-
-    .chart-tooltip {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      min-height: 20px;
-    }
-
-    /* Футер */
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 24px 20px;
-      text-align: center;
-      color: var(--text-secondary);
-      font-size: 13px;
-    }
-
-    .footer-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .admin-trigger {
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      font-size: 13px;
-      cursor: pointer;
-      opacity: 0.7;
-      transition: var(--transition);
-    }
-
-    .admin-trigger:hover {
-      opacity: 1;
-      color: var(--text-primary);
-    }
-
-    /* Мобильная адаптация */
-    @media (max-width: 600px) {
-      main {
-        padding: 28px 14px 48px;
-      }
-
-      .catalog-grid {
-        grid-template-columns: 1fr;
-        gap: 18px;
-      }
-
-      .form-row,
-      .form-row-3,
-      .spec-list,
-      .checklist,
-      .stats-kpis {
-        grid-template-columns: 1fr;
-      }
-
-      .admin-mat-card,
-      .admin-infill-row {
-        grid-template-columns: 1fr;
-      }
-
-      .footer-inner {
-        justify-content: center;
-        flex-direction: column;
-      }
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .err { color: var(--danger); font-size: 13px; margin-top: 6px; }
+    .badge-hidden { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
   </style>
 </head>
 <body>
-
   <header>
-    <div class="nav-container">
-      <a href="#" class="brand">
-        <span class="brand-dot"></span>
+    <div class="container header-inner">
+      <div class="brand">
         <span>3D Studio</span>
-      </a>
-      <div class="nav-actions">
-        <button class="btn btn-secondary btn-sm" id="btnThemeToggle" title="Переключить тему">🌙 Тёмная</button>
-        <button class="btn btn-primary btn-sm" id="btnOpenCalc">Рассчитать стоимость</button>
-        <a id="headerTgLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
-          Написать в Telegram
-        </a>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm" id="btnOpenCalc">Калькулятор STL / 3MF</button>
+        <button class="btn btn-sm" id="btnTheme">Тема</button>
+        <button class="btn btn-sm" id="btnAdmin">Админка</button>
       </div>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <section class="hero">
-      <h1>Каталог 3D-печати</h1>
-      <p>Готовые изделия с точными размерами, ценами и сроками изготовления. Не нашли нужную модель — рассчитайте печать по своему STL или весу.</p>
-      <button class="btn btn-secondary" id="btnHeroCalc">Рассчитать свой заказ</button>
+      <h1>Каталог 3D-печати и расчёт по модели</h1>
+      <p>Готовые изделия с выбором цвета и быстрый расчёт стоимости по вашим файлам .stl и .3mf с 3D-предпросмотром.</p>
     </section>
 
-    <!-- Панель администратора (появляется после входа) -->
-    <div class="admin-bar" id="adminBar">
-      <div class="admin-bar-title">
-        <span>Режим администратора</span>
-        <span class="admin-badge">Вход выполнен</span>
-        <span class="admin-visits-badge" id="adminVisitsBadge">Визитов: 0</span>
+    <section class="toolbar">
+      <div class="chips" id="categoryChips"></div>
+      <div class="search-controls">
+        <input class="input" id="searchInput" type="search" placeholder="Поиск по названию..." />
+        <select class="select" id="sortSelect">
+          <option value="order">По порядку</option>
+          <option value="views">По популярности</option>
+          <option value="price_asc">Сначала дешевле</option>
+          <option value="price_desc">Сначала дороже</option>
+        </select>
       </div>
-      <div class="admin-bar-buttons">
-        <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Добавить изделие</button>
-        <button class="btn btn-secondary btn-sm" id="btnOpenStats">Статистика</button>
-        <button class="btn btn-secondary btn-sm" id="btnOpenPricing">Тарифы калькулятора</button>
-        <button class="btn btn-secondary btn-sm" id="btnOpenSettings">Настройки Telegram</button>
-        <button class="btn btn-danger btn-sm" id="btnLogout">Выйти</button>
-      </div>
-    </div>
+    </section>
 
-    <!-- Сетка товаров -->
-    <div class="catalog-grid" id="catalogGrid">
-      <div class="state-message">Загрузка каталога...</div>
-    </div>
+    <section class="grid" id="catalogGrid"></section>
+
+    <section class="section">
+      <h2>Отзывы клиентов</h2>
+      <div class="info-grid" id="reviewsGrid"></div>
+    </section>
+
+    <section class="section">
+      <h2>Доставка и оплата</h2>
+      <div class="info-grid" id="deliveryGrid"></div>
+    </section>
+
+    <section class="section">
+      <h2>Частые вопросы</h2>
+      <div id="faqList"></div>
+    </section>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <span>© <span id="year"></span> 3D Studio. Все права защищены.</span>
-      <button class="admin-trigger" id="btnOpenLogin">🔒 Вход для владельца</button>
-    </div>
-  </footer>
-
-  <!-- Модальное окно статистики посещений -->
-  <div class="modal-overlay" id="statsModal">
-    <div class="modal modal-wide">
-      <button class="modal-close" data-close="statsModal">&times;</button>
-      <div class="form-modal-body">
-        <h2>Статистика посещений</h2>
-
-        <div class="segmented segmented-3" role="tablist">
-          <button type="button" data-days="7">7 дней</button>
-          <button type="button" data-days="14" class="active">14 дней</button>
-          <button type="button" data-days="30">30 дней</button>
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="pmTitle">Товар</h3>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="pmShare">Поделиться</button>
+          <button class="btn btn-sm" data-close="productModal">✕</button>
         </div>
-
-        <div class="stats-kpis">
-          <div class="stat-card">
-            <div class="stat-label">Всего за период</div>
-            <div class="stat-value" id="statTotal">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Сегодня</div>
-            <div class="stat-value" id="statToday">0</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Среднее в день</div>
-            <div class="stat-value" id="statAvg">0</div>
-          </div>
+      </div>
+      <div class="calc-layout">
+        <div>
+          <div class="gallery-main"><img id="pmMainImg" alt="" /></div>
+          <div class="gallery-thumbs" id="pmThumbs"></div>
         </div>
-
-        <div class="form-error" id="statsError"></div>
-
-        <div class="chart-box">
-          <svg id="visitsChart" class="chart-svg" viewBox="0 0 700 240" role="img" aria-label="График посещений по дням"></svg>
-          <div class="chart-tooltip" id="chartTooltip">Наведите на столбец или точку, чтобы увидеть точное число визитов за день.</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:22px;font-weight:700;" id="pmPrice"></div>
+          <div id="pmDesc" style="color:var(--muted);"></div>
+          <div class="field">
+            <label>Цвет изделия</label>
+            <div class="swatches" id="pmColors"></div>
+          </div>
+          <div class="field">
+            <label for="pmQty">Количество</label>
+            <input class="input" id="pmQty" type="number" min="1" value="1" />
+          </div>
+          <button class="btn btn-primary" id="pmOrderBtn">Заказать в Telegram</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Модальное окно калькулятора стоимости -->
-  <div class="modal-overlay" id="calcModal">
+  <div class="modal-backdrop" id="calcModal">
     <div class="modal">
-      <button class="modal-close" data-close="calcModal">&times;</button>
-      <div class="form-modal-body">
-        <h2>Калькулятор стоимости</h2>
-
-        <div class="segmented" role="tablist">
-          <button type="button" id="modeStlBtn" class="active">Загрузить STL</button>
-          <button type="button" id="modeManualBtn">Ввести вес вручную</button>
+      <div class="modal-head">
+        <h3>Калькулятор стоимости (.STL / .3MF)</h3>
+        <button class="btn btn-sm" data-close="calcModal">✕</button>
+      </div>
+      <div class="calc-layout">
+        <div>
+          <div class="viewer-box">
+            <canvas id="viewerCanvas" style="width:100%;height:100%;display:block;"></canvas>
+            <div class="viewer-overlay" id="viewerOverlay">
+              <div>Загрузите .stl или .3mf (до 50 МБ) для 3D-просмотра</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <label class="btn btn-primary btn-sm">
+                  Выбрать файл
+                  <input type="file" id="modelFileInput" accept=".stl,.3mf" hidden />
+                </label>
+                <button class="btn btn-sm" id="btnClearFile" style="display:none;">Удалить файл</button>
+              </div>
+            </div>
+          </div>
+          <div id="modelStats" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
+          <div id="calcError" class="err"></div>
         </div>
 
-        <div id="calcStlBlock" class="form-group">
-          <label for="calcStlFile">Файл модели (.stl, до 50 МБ)</label>
-          <input type="file" id="calcStlFile" class="form-control" accept=".stl,model/stl,application/octet-stream" />
-          <div class="file-row">
-            <div class="calc-note" id="stlMeta">Объём и габариты определятся автоматически в браузере.</div>
-            <button type="button" class="btn btn-danger btn-sm" id="btnRemoveStl" style="display:none;">Удалить файл</button>
+        <div>
+          <div class="form-row">
+            <div class="field">
+              <label for="calcMaterial">Материал</label>
+              <select class="select" id="calcMaterial"></select>
+            </div>
+            <div class="field">
+              <label for="calcInfill">Заполнение</label>
+              <select class="select" id="calcInfill">
+                <option value="20">20%</option>
+                <option value="50">50%</option>
+                <option value="100">100%</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label>Цвет</label>
+            <div class="swatches" id="calcColors"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="field"><label for="dimX">X, мм</label><input class="input" id="dimX" type="number" step="0.1" min="1" /></div>
+            <div class="field"><label for="dimY">Y, мм</label><input class="input" id="dimY" type="number" step="0.1" min="1" /></div>
+            <div class="field"><label for="dimZ">Z, мм</label><input class="input" id="dimZ" type="number" step="0.1" min="1" /></div>
+          </div>
+
+          <div class="form-row">
+            <div class="field"><label for="manualWeight">Вес вручную, г</label><input class="input" id="manualWeight" type="number" step="0.1" min="0" /></div>
+            <div class="field"><label for="calcQty">Тираж, шт</label><input class="input" id="calcQty" type="number" min="1" value="1" /></div>
+          </div>
+
+          <div class="field" style="margin-bottom:12px;">
+            <label>Дополнительные работы</label>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px;">
+              <label><input type="checkbox" class="finish-cb" value="sanding" /> Шлифовка</label>
+              <label><input type="checkbox" class="finish-cb" value="painting" /> Покраска</label>
+              <label><input type="checkbox" class="finish-cb" value="inserts" /> Резьбовые втулки</label>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-bottom:12px;">
+            <div style="font-size:13px;color:var(--muted);">Ориентировочная стоимость</div>
+            <div style="font-size:26px;font-weight:700;" id="calcResultPrice">—</div>
+            <div style="font-size:12px;color:var(--muted);" id="calcResultHint"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnCalcOrder">Отправить в Telegram</button>
+            <button class="btn" id="btnCopyCalcLink">Ссылка на расчёт</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <div id="calcManualBlock" class="form-group" style="display:none;">
-          <label for="calcManualWeight">Примерный вес одной детали (граммы)</label>
-          <input type="number" id="calcManualWeight" class="form-control" min="1" max="50000" step="1" value="80" />
-        </div>
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal" style="max-width:1040px;">
+      <div class="modal-head">
+        <h3>Админ-панель</h3>
+        <button class="btn btn-sm" data-close="adminModal">✕</button>
+      </div>
 
-        <div class="form-group">
-          <label>Габариты изделия (мм, пропорциональное масштабирование)</label>
-          <div class="form-row-3">
-            <input type="number" id="dimX" class="form-control" min="1" max="5000" step="0.1" placeholder="X (мм)" />
-            <input type="number" id="dimY" class="form-control" min="1" max="5000" step="0.1" placeholder="Y (мм)" />
-            <input type="number" id="dimZ" class="form-control" min="1" max="5000" step="0.1" placeholder="Z (мм)" />
-          </div>
-          <div class="calc-note" id="dimScaleInfo">Лимит области печати: 256 × 256 × 256 мм. При изменении любой оси остальные пересчитываются пропорционально.</div>
-        </div>
-
+      <div id="adminLoginBox">
         <div class="form-row">
-          <div class="form-group">
-            <label for="calcMaterial">Материал</label>
-            <select id="calcMaterial" class="form-control"></select>
+          <div class="field"><label>Email</label><input class="input" id="admEmail" type="email" /></div>
+          <div class="field"><label>Пароль</label><input class="input" id="admPass" type="password" /></div>
+        </div>
+        <button class="btn btn-primary" id="btnAdmLogin">Войти</button>
+        <div class="err" id="admLoginErr"></div>
+      </div>
+
+      <div id="adminPanelBox" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button class="btn btn-sm chip active" data-tab="tabProducts">Товары</button>
+          <button class="btn btn-sm chip" data-tab="tabAnalytics">Аналитика</button>
+          <button class="btn btn-sm chip" data-tab="tabContent">Цвета, отзывы и FAQ</button>
+          <button class="btn btn-sm chip" data-tab="tabPricing">Тарифы калькулятора</button>
+          <button class="btn btn-sm" id="btnExportJson">Бэкап JSON</button>
+          <button class="btn btn-sm" id="btnExportCsv">Экспорт CSV</button>
+          <button class="btn btn-sm btn-danger" id="btnAdmLogout">Выйти</button>
+        </div>
+
+        <div id="tabProducts">
+          <div class="panel" style="margin-bottom:14px;">
+            <strong id="prodFormTitle">Новый товар</strong>
+            <input type="hidden" id="prodId" />
+            <div class="form-row" style="margin-top:10px;">
+              <div class="field"><label>Название</label><input class="input" id="prodName" /></div>
+              <div class="field"><label>Категория</label><input class="input" id="prodCategory" placeholder="Декор" /></div>
+              <div class="field"><label>Цена, ₽</label><input class="input" id="prodPrice" type="number" /></div>
+              <div class="field"><label>Порядок</label><input class="input" id="prodSort" type="number" value="0" /></div>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Ссылки на фото (по одной на строку, первое — главное)</label>
+              <textarea class="textarea" id="prodPhotos"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Описание</label>
+              <textarea class="textarea" id="prodDesc"></textarea>
+            </div>
+            <label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:10px;">
+              <input type="checkbox" id="prodHidden" /> Скрыть товар (черновик)
+            </label>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" id="btnSaveProd">Сохранить</button>
+              <button class="btn btn-sm" id="btnResetProd">Сбросить</button>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="calcInfill">Заполнение</label>
-            <select id="calcInfill" class="form-control"></select>
+
+          <div class="admin-table-wrap">
+            <table>
+              <thead>
+                <tr><th>Товар</th><th>Категория</th><th>Цена</th><th>👁</th><th>Заказы</th><th>Статус</th><th>Действия</th></tr>
+              </thead>
+              <tbody id="adminProductsBody"></tbody>
+            </table>
           </div>
         </div>
 
-        <div class="form-group">
-          <label>Дополнительные опции (можно выбрать несколько)</label>
-          <div class="checklist" id="calcFinishList"></div>
+        <div id="tabAnalytics" style="display:none;">
+          <div class="kpi-grid" id="analyticsKpis"></div>
+          <div class="panel">
+            <strong>Визиты по дням (daily_visits)</strong>
+            <div id="visitsList" style="margin-top:8px;font-size:13px;"></div>
+          </div>
         </div>
 
-        <div class="form-group" style="max-width: 240px;">
-          <label for="calcQty">Тираж (шт.)</label>
-          <input type="number" id="calcQty" class="form-control" min="1" max="10000" step="1" value="1" />
+        <div id="tabContent" style="display:none;">
+          <div class="field" style="margin-bottom:12px;">
+            <label>Цвета пластика (JSON-массив: [{name, hex, enabled}])</label>
+            <textarea class="textarea" id="cfgColorsJson"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>Отзывы (JSON-массив: [{author, item, text, image_url}])</label>
+            <textarea class="textarea" id="cfgReviewsJson"></textarea>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>Доставка, оплата и FAQ (JSON-объект: {delivery, payment, faq:[{q,a}]})</label>
+            <textarea class="textarea" id="cfgInfoJson"></textarea>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnSaveContentCfg">Сохранить контент</button>
         </div>
 
-        <div class="calc-warning" id="calcWarning"></div>
-
-        <div class="calc-summary">
-          <div class="calc-summary-row">
-            <span>Расчётный вес 1 шт.:</span>
-            <strong id="calcWeightOut">80 г</strong>
+        <div id="tabPricing" style="display:none;">
+          <div class="field" style="margin-bottom:12px;">
+            <label>Тарифы калькулятора (JSON, скрыты от клиента)</label>
+            <textarea class="textarea" id="cfgPricingJson" style="min-height:140px;"></textarea>
           </div>
-          <div class="calc-summary-row">
-            <span>Ориентировочный срок:</span>
-            <strong id="calcLeadOut">1–2 дня</strong>
-          </div>
-          <div class="calc-summary-row" id="wholesaleDiscountRow" style="display:none;">
-            <span>Оптовая скидка:</span>
-            <strong id="calcDiscountOut">−10%</strong>
-          </div>
-          <div class="calc-summary-total">
-            <span>Итого:</span>
-            <span id="calcTotalOut">500 ₽</span>
-          </div>
-          <div class="calc-note">Ориентировочный расчёт. Точная цена и сроки подтверждаются после проверки модели.</div>
-        </div>
-
-        <a id="calcOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">
-          Отправить расчёт в Telegram
-        </a>
-
-        <div class="wholesale-action-wrap" id="wholesaleActionWrap" aria-hidden="true">
-          <div class="wholesale-action-inner">
-            <a id="wholesaleOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-wholesale btn-block">
-              Оформить опт в Telegram
-            </a>
-          </div>
+          <button class="btn btn-primary btn-sm" id="btnSavePricingCfg">Сохранить тарифы</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Модальное окно настроек тарифов калькулятора (админка) -->
-  <div class="modal-overlay" id="pricingModal">
-    <div class="modal">
-      <button class="modal-close" data-close="pricingModal">&times;</button>
-      <div class="form-modal-body">
-        <h2>Тарифы калькулятора</h2>
-        <form id="pricingForm">
-          <h3>Материалы (себестоимость катушки 1 кг, наценка и доступность — клиенту не показываются)</h3>
-          <div id="adminMaterialsList"></div>
+  <div class="toast" id="toast"></div>
 
-          <h3>Максимальные размеры печати (мм)</h3>
-          <div class="form-row-3">
-            <div class="form-group">
-              <label for="maxDimX">Макс. X (мм)</label>
-              <input type="number" id="maxDimX" class="form-control" min="10" max="5000" step="1" required />
-            </div>
-            <div class="form-group">
-              <label for="maxDimY">Макс. Y (мм)</label>
-              <input type="number" id="maxDimY" class="form-control" min="10" max="5000" step="1" required />
-            </div>
-            <div class="form-group">
-              <label for="maxDimZ">Макс. Z (мм)</label>
-              <input type="number" id="maxDimZ" class="form-control" min="10" max="5000" step="1" required />
-            </div>
-          </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-          <h3>Варианты заполнения</h3>
-          <div id="adminInfillsList"></div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnAddInfill" style="margin-bottom: 16px;">+ Добавить заполнение</button>
-
-          <h3>Допы и базовые параметры</h3>
-          <div class="form-row-3">
-            <div class="form-group">
-              <label for="finishSanding">Шлифовка (₽)</label>
-              <input type="number" id="finishSanding" class="form-control" min="0" step="10" required />
-            </div>
-            <div class="form-group">
-              <label for="finishPainting">Покраска (₽)</label>
-              <input type="number" id="finishPainting" class="form-control" min="0" step="10" required />
-            </div>
-            <div class="form-group">
-              <label for="finishInserts">Втулки (₽)</label>
-              <input type="number" id="finishInserts" class="form-control" min="0" step="10" required />
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="priceSetup">Базовая настройка (₽)</label>
-              <input type="number" id="priceSetup" class="form-control" step="10" min="0" required />
-            </div>
-            <div class="form-group">
-              <label for="priceMinOrder">Минимальный заказ (₽)</label>
-              <input type="number" id="priceMinOrder" class="form-control" step="10" min="0" required />
-            </div>
-          </div>
-
-          <h3>Оптовые условия</h3>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="wholesaleMinQty">Порог тиража для опта (шт.)</label>
-              <input type="number" id="wholesaleMinQty" class="form-control" min="2" max="10000" step="1" required />
-            </div>
-            <div class="form-group">
-              <label for="wholesaleDiscountPct">Оптовая скидка (%)</label>
-              <input type="number" id="wholesaleDiscountPct" class="form-control" min="0" max="70" step="1" required />
-            </div>
-          </div>
-
-          <div class="form-error" id="pricingError"></div>
-          <button type="submit" class="btn btn-primary btn-block" id="btnSavePricing">Сохранить тарифы</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно просмотра товара -->
-  <div class="modal-overlay" id="productModal">
-    <div class="modal">
-      <button class="modal-close" data-close="productModal">&times;</button>
-      <img src="" alt="" class="product-modal-img" id="pmImg" />
-      <div class="product-modal-body">
-        <h2 class="product-modal-title" id="pmTitle"></h2>
-        <div class="product-modal-price" id="pmPrice"></div>
-        <div class="spec-list">
-          <div class="spec-item">
-            <div class="spec-label">Размер</div>
-            <div class="spec-value" id="pmSize"></div>
-          </div>
-          <div class="spec-item">
-            <div class="spec-label">Время изготовления</div>
-            <div class="spec-value" id="pmLeadTime"></div>
-          </div>
-        </div>
-        <a id="pmOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">
-          Заказать в Telegram
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно входа в админку -->
-  <div class="modal-overlay" id="loginModal">
-    <div class="modal" style="max-width: 400px;">
-      <button class="modal-close" data-close="loginModal">&times;</button>
-      <div class="form-modal-body">
-        <h2>Вход в админ-панель</h2>
-        <form id="loginForm">
-          <div class="form-group">
-            <label for="loginEmail">Email</label>
-            <input type="email" id="loginEmail" class="form-control" required placeholder="admin@example.com" />
-          </div>
-          <div class="form-group">
-            <label for="loginPassword">Пароль</label>
-            <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••" />
-          </div>
-          <div class="form-error" id="loginError"></div>
-          <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">Войти</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно добавления/редактирования изделия -->
-  <div class="modal-overlay" id="editorModal">
-    <div class="modal">
-      <button class="modal-close" data-close="editorModal">&times;</button>
-      <div class="form-modal-body">
-        <h2 id="editorTitle">Добавить изделие</h2>
-        <form id="editorForm">
-          <input type="hidden" id="editId" />
-          <input type="hidden" id="editExistingImageUrl" />
-
-          <div class="form-group">
-            <label for="editPhoto">Фотография изделия</label>
-            <input type="file" id="editPhoto" class="form-control" accept="image/*" />
-            <img id="editPreview" class="image-preview" alt="Предпросмотр" />
-          </div>
-
-          <div class="form-group">
-            <label for="editName">Название</label>
-            <input type="text" id="editName" class="form-control" required placeholder="Например: Подставка для наушников" />
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="editPrice">Цена (₽)</label>
-              <input type="number" id="editPrice" class="form-control" required min="0" step="1" placeholder="1500" />
-            </div>
-            <div class="form-group">
-              <label for="editSize">Размер</label>
-              <input type="text" id="editSize" class="form-control" required placeholder="120 × 80 × 210 мм" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="editLeadTime">Время изготовления</label>
-            <input type="text" id="editLeadTime" class="form-control" required placeholder="Например: 1–2 дня" />
-          </div>
-
-          <div class="form-error" id="editorError"></div>
-          <button type="submit" class="btn btn-primary btn-block" id="btnSaveProduct">Сохранить</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно настроек Telegram -->
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal" style="max-width: 440px;">
-      <button class="modal-close" data-close="settingsModal">&times;</button>
-      <div class="form-modal-body">
-        <h2>Настройки заказа</h2>
-        <form id="settingsForm">
-          <div class="form-group">
-            <label for="settingTgUsername">Ваш username в Telegram (без @)</label>
-            <input type="text" id="settingTgUsername" class="form-control" required placeholder="username" />
-          </div>
-          <div class="form-error" id="settingsError"></div>
-          <button type="submit" class="btn btn-primary btn-block" id="btnSaveSettings">Сохранить настройки</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // =========================================================================
-    // ВСТАВЬ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE (Settings -> API)
-    // =========================================================================
-    const SUPABASE_URL = 'https://vrkamwpzmmrljayzmpmr.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_L3vw3JIF9yyfNLrdrf6wdQ_pfFS0NRT';
-    // =========================================================================
-
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    const MATERIAL_META = {
-      PLA: 'PLA',
-      PETG: 'PETG',
-      ABS: 'ABS',
-      TPU: 'TPU (гибкий)',
-      RESIN: 'Фотополимерная смола'
-    };
-
-    const FINISH_META = {
-      sanding: 'Шлифовка',
-      painting: 'Покраска',
-      inserts: 'Резьбовые втулки'
+    const CONFIG = {
+      SUPABASE_URL: 'https://vrkamwpzmmrljayzmpmr.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_L3vw3JIF9yyfNLrdrf6wdQ_pfFS0NRT',
+      TELEGRAM_USERNAME: 'mihan20181',
+      MAX_FILE_BYTES: 50 * 1024 * 1024,
+      MAX_XML_BYTES: 120 * 1024 * 1024
     };
 
     const DEFAULT_PRICING = {
-      materials: {
-        PLA: { spoolPriceKg: 1300, marginMult: 2.5, density: 1.24, enabled: true },
-        PETG: { spoolPriceKg: 1500, marginMult: 2.5, density: 1.27, enabled: true },
-        ABS: { spoolPriceKg: 1600, marginMult: 2.6, density: 1.04, enabled: false },
-        TPU: { spoolPriceKg: 2100, marginMult: 2.7, density: 1.21, enabled: false },
-        RESIN: { spoolPriceKg: 3200, marginMult: 2.4, density: 1.15, enabled: false }
-      },
-      infills: [
-        { label: 'Минимальное', pct: 5, mult: 0.95 },
-        { label: 'Облегченное', pct: 8, mult: 0.98 },
-        { label: 'Стандартное', pct: 15, mult: 1.0 },
-        { label: 'Плотное', pct: 20, mult: 1.08 }
-      ],
+      materials: { PLA: 3.5, PETG: 4.2, ABS: 4.5, TPU: 5.8, RESIN: 9.0 },
+      enabledMaterials: { PLA: true, PETG: true, ABS: true, TPU: true, RESIN: true },
+      densities: { PLA: 1.24, PETG: 1.27, ABS: 1.04, TPU: 1.21, RESIN: 1.15 },
+      infillMult: { '20': 1.0, '50': 1.25, '100': 1.55 },
       finishCost: { sanding: 350, painting: 900, inserts: 250 },
       setupFee: 150,
       minOrder: 500,
-      maxDimsMm: [256, 256, 256],
-      wholesaleMinQty: 10,
-      wholesaleDiscountPct: 10
+      marginMult: 1.0,
+      maxDimsMm: [256, 256, 256]
     };
 
-    let products = [];
-    let telegramUsername = 'telegram';
-    let siteVisits = 0;
-    let pricing = structuredClone(DEFAULT_PRICING);
+    const DEFAULT_COLORS = [
+      { name: 'Чёрный матовый', hex: '#1d1d1f', enabled: true },
+      { name: 'Белый', hex: '#f5f5f7', enabled: true },
+      { name: 'Серый графит', hex: '#6e6e73', enabled: true },
+      { name: 'Красный', hex: '#d93829', enabled: true },
+      { name: 'Синий', hex: '#0071e3', enabled: true }
+    ];
 
-    // Состояние статистики
-    let statsDays = 14;
-    let dailyVisitsMap = new Map();
+    const DEFAULT_REVIEWS = [
+      { author: 'Алексей К.', item: 'Кронштейн PETG', text: 'Сел на место как родной, слой ровный, отправили быстро.', image_url: '' }
+    ];
 
-    // Состояние калькулятора
-    let calcMode = 'stl';
-    let stlData = null;
-    let baseDimsMm = [100, 80, 60];
-    let baseVolumeCm3 = 65;
-    let scaleFactor = 1;
-    let calcErrorReason = '';
-    let selectedFinishes = new Set();
+    const DEFAULT_INFO = {
+      delivery: 'Отправляем СДЭК, Почтой России и Яндекс Доставкой. Возможен самовывоз.',
+      payment: 'Оплата по счёту или переводом после подтверждения макета.',
+      faq: [
+        { q: 'Чем PLA отличается от PETG?', a: 'PLA — для декора и корпусов, PETG — прочнее и термостойче.' },
+        { q: 'Какие файлы поддерживает калькулятор?', a: 'Форматы .stl (бинарный и ASCII) и .3mf до 50 МБ.' }
+      ]
+    };
 
-    // Элементы DOM
-    const catalogGrid = document.getElementById('catalogGrid');
-    const adminBar = document.getElementById('adminBar');
-    const headerTgLink = document.getElementById('headerTgLink');
-    const adminVisitsBadge = document.getElementById('adminVisitsBadge');
-    const btnThemeToggle = document.getElementById('btnThemeToggle');
-    document.getElementById('year').textContent = new Date().getFullYear();
+    const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 
-    // ==================== ТЕМА (АВТО + ПЕРЕКЛЮЧАТЕЛЬ) ====================
-    function getPreferredTheme() {
-      const saved = localStorage.getItem('3d_studio_theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
+    const state = {
+      products: [],
+      settings: {},
+      pricing: structuredClone(DEFAULT_PRICING),
+      colors: structuredClone(DEFAULT_COLORS),
+      reviews: structuredClone(DEFAULT_REVIEWS),
+      info: structuredClone(DEFAULT_INFO),
+      activeCategory: 'Все',
+      searchQuery: '',
+      sortBy: 'order',
+      currentProduct: null,
+      selectedProductColor: '',
+      selectedCalcColor: '',
+      modelBaseDims: null,
+      modelBaseVolumeCm3: 0,
+      modelFileName: '',
+      lastCalcQuote: null,
+      isSyncingDims: false
+    };
 
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      btnThemeToggle.textContent = theme === 'dark' ? '☀️ Светлая' : '🌙 Тёмная';
-      if (document.getElementById('statsModal').classList.contains('open')) {
-        renderVisitsChart();
-      }
-    }
-
-    applyTheme(getPreferredTheme());
-
-    btnThemeToggle.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('3d_studio_theme', next);
-      applyTheme(next);
+    const themeSaved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', themeSaved);
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
     });
 
-    if (window.matchMedia) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-        if (!localStorage.getItem('3d_studio_theme')) {
-          applyTheme(e.matches ? 'dark' : 'light');
-        }
-      });
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
     }
 
-    // ==================== МОДАЛЬНЫЕ ОКНА ====================
-    function resetCalcFileState() {
-      stlData = null;
-      calcErrorReason = '';
-      scaleFactor = 1;
-      baseDimsMm = [100, 80, 60];
-      baseVolumeCm3 = 65;
-      const fileInput = document.getElementById('calcStlFile');
-      if (fileInput) fileInput.value = '';
-      document.getElementById('btnRemoveStl').style.display = 'none';
-      document.getElementById('stlMeta').textContent = 'Объём и габариты определятся автоматически в браузере.';
-      syncDimsInputsFromBase();
-    }
-
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-      document.body.style.overflow = 'hidden';
-    }
-
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
-      document.body.style.overflow = '';
-      if (id === 'calcModal') {
-        resetCalcFileState();
-      }
+      if (id === 'calcModal') resetCalculator();
+    }
+    document.querySelectorAll('[data-close]').forEach(btn =>
+      btn.addEventListener('click', () => closeModal(btn.dataset.close))
+    );
+
+    async function trackEvent(eventType) {
+      try { await sb.rpc('increment_analytics_event', { p_event_type: eventType }); } catch (_) {}
     }
 
-    document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => closeModal(btn.dataset.close));
-    });
-
-    document.querySelectorAll('.modal-overlay').forEach(overlay => {
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) closeModal(overlay.id);
-      });
-    });
-
-    function formatPrice(value) {
-      return new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
-    }
-
-    function buildTelegramUrl(product = null) {
-      const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
-      if (!product) return `https://t.me/${cleanUser}`;
-      const text = encodeURIComponent(
-        `Здравствуйте! Хочу заказать: "${product.name}" (${formatPrice(product.price)}, размер: ${product.size}).`
-      );
-      return `https://t.me/${cleanUser}?text=${text}`;
-    }
-
-    function renderVisitsBadge() {
-      adminVisitsBadge.textContent = `Визитов: ${siteVisits}`;
-    }
-
-    // ==================== СТАТИСТИКА ПО ДНЯМ ====================
-    function toIsoDate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function formatShortDate(iso) {
-      const parts = iso.split('-');
-      if (parts.length !== 3) return iso;
-      return `${parts[2]}.${parts[1]}`;
-    }
-
-    async function loadDailyVisits(daysCount = 30) {
-      const errEl = document.getElementById('statsError');
-      errEl.style.display = 'none';
-
-      const fromDate = new Date();
-      fromDate.setDate(fromDate.getDate() - (daysCount - 1));
-      const fromIso = toIsoDate(fromDate);
-
-      const { data, error } = await supabaseClient
-        .from('daily_visits')
-        .select('visit_date, visits')
-        .gte('visit_date', fromIso)
-        .order('visit_date', { ascending: true });
-
-      if (error) {
-        console.error('Ошибка загрузки daily_visits:', error);
-        errEl.textContent = 'Не удалось загрузить статистику. Проверьте таблицу daily_visits и политики RLS в Supabase.';
-        errEl.style.display = 'block';
-        return;
-      }
-
-      dailyVisitsMap = new Map();
-      for (const row of data || []) {
-        dailyVisitsMap.set(row.visit_date, Number(row.visits) || 0);
-      }
-    }
-
-    function buildSeries(daysCount) {
-      const series = [];
-      const now = new Date();
-      for (let i = daysCount - 1; i >= 0; i--) {
-        const dt = new Date(now);
-        dt.setDate(now.getDate() - i);
-        const iso = toIsoDate(dt);
-        series.push({
-          date: iso,
-          visits: dailyVisitsMap.get(iso) || 0
-        });
-      }
-      return series;
-    }
-
-    function renderVisitsChart() {
-      const series = buildSeries(statsDays);
-      const total = series.reduce((sum, item) => sum + item.visits, 0);
-      const todayIso = toIsoDate(new Date());
-      const todayVisits = dailyVisitsMap.get(todayIso) || 0;
-      const avg = (total / Math.max(1, series.length)).toFixed(1);
-
-      document.getElementById('statTotal').textContent = String(total);
-      document.getElementById('statToday').textContent = String(todayVisits);
-      document.getElementById('statAvg').textContent = avg;
-
-      const svg = document.getElementById('visitsChart');
-      const tooltip = document.getElementById('chartTooltip');
-
-      const width = 700;
-      const height = 240;
-      const padLeft = 42;
-      const padRight = 16;
-      const padTop = 18;
-      const padBottom = 36;
-      const plotW = width - padLeft - padRight;
-      const plotH = height - padTop - padBottom;
-
-      const maxVal = Math.max(1, ...series.map(d => d.visits));
-      const stepX = plotW / series.length;
-      const barW = Math.max(4, Math.min(28, stepX * 0.65));
-
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const gridColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
-      const labelColor = isDark ? '#a1a1a6' : '#6e6e73';
-      const barColor = isDark ? '#2997ff' : '#0071e3';
-      const lineColor = isDark ? '#63e685' : '#1b5e20';
-
-      const parts = [];
-
-      // Горизонтальная сетка и подписи Y
-      for (let i = 0; i <= 4; i++) {
-        const ratio = i / 4;
-        const y = padTop + plotH * (1 - ratio);
-        const val = Math.round(maxVal * ratio);
-        parts.push(`<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="${gridColor}" stroke-width="1" />`);
-        parts.push(`<text x="${padLeft - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="${labelColor}">${val}</text>`);
-      }
-
-      const linePoints = [];
-      const labelEvery = statsDays === 30 ? 5 : statsDays === 14 ? 2 : 1;
-
-      series.forEach((item, idx) => {
-        const xCenter = padLeft + idx * stepX + stepX / 2;
-        const barH = (item.visits / maxVal) * plotH;
-        const y = padTop + plotH - barH;
-        const x = xCenter - barW / 2;
-
-        parts.push(
-          `<rect class="chart-bar" data-idx="${idx}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${barColor}" opacity="0.82" style="cursor:pointer;" />`
-        );
-
-        linePoints.push(`${xCenter.toFixed(1)},${y.toFixed(1)}`);
-
-        if (idx % labelEvery === 0 || idx === series.length - 1) {
-          parts.push(
-            `<text x="${xCenter.toFixed(1)}" y="${height - 12}" text-anchor="middle" font-size="11" fill="${labelColor}">${formatShortDate(item.date)}</text>`
-          );
-        }
-      });
-
-      if (linePoints.length > 1) {
-        parts.push(
-          `<polyline fill="none" stroke="${lineColor}" stroke-width="2" points="${linePoints.join(' ')}" opacity="0.85" />`
-        );
-      }
-
-      svg.innerHTML = parts.join('');
-
-      svg.querySelectorAll('.chart-bar').forEach(rect => {
-        const showInfo = () => {
-          const idx = Number(rect.dataset.idx);
-          const item = series[idx];
-          if (!item) return;
-          tooltip.textContent = `${formatShortDate(item.date)} (${item.date}): ${item.visits} визитов`;
-        };
-        rect.addEventListener('mouseenter', showInfo);
-        rect.addEventListener('click', showInfo);
-      });
-    }
-
-    document.getElementById('btnOpenStats').addEventListener('click', async () => {
-      openModal('statsModal');
-      await loadDailyVisits(Math.max(30, statsDays));
-      renderVisitsChart();
-    });
-
-    document.querySelectorAll('#statsModal [data-days]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        statsDays = Number(btn.dataset.days) || 14;
-        document.querySelectorAll('#statsModal [data-days]').forEach(b => {
-          b.classList.toggle('active', Number(b.dataset.days) === statsDays);
-        });
-        await loadDailyVisits(Math.max(30, statsDays));
-        renderVisitsChart();
-      });
-    });
-
-    // ==================== ТАРИФЫ И SUPABASE ====================
-    function mergePricing(rawJson) {
-      try {
-        const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
-        if (!parsed || typeof parsed !== 'object') return;
-
-        const mergedMaterials = {};
-        for (const key of Object.keys(DEFAULT_PRICING.materials)) {
-          const def = DEFAULT_PRICING.materials[key];
-          const src = parsed.materials && parsed.materials[key];
-          if (src && typeof src === 'object') {
-            mergedMaterials[key] = {
-              spoolPriceKg: Number.isFinite(Number(src.spoolPriceKg)) ? Number(src.spoolPriceKg) : def.spoolPriceKg,
-              marginMult: Number.isFinite(Number(src.marginMult)) ? Number(src.marginMult) : def.marginMult,
-              density: Number.isFinite(Number(src.density)) ? Number(src.density) : def.density,
-              enabled: typeof src.enabled === 'boolean' ? src.enabled : def.enabled
-            };
-          } else {
-            mergedMaterials[key] = { ...def };
-          }
-        }
-
-        const infills = Array.isArray(parsed.infills) && parsed.infills.length > 0
-          ? parsed.infills.map(x => ({
-              label: String(x.label || `${x.pct || 15}%`),
-              pct: Number.isFinite(Number(x.pct)) ? Number(x.pct) : 15,
-              mult: Number.isFinite(Number(x.mult)) ? Number(x.mult) : 1.0
-            }))
-          : structuredClone(DEFAULT_PRICING.infills);
-
-        const wholesaleMinQty = Number.isFinite(Number(parsed.wholesaleMinQty))
-          ? Math.max(2, Math.round(Number(parsed.wholesaleMinQty)))
-          : DEFAULT_PRICING.wholesaleMinQty;
-
-        const wholesaleDiscountPct = Number.isFinite(Number(parsed.wholesaleDiscountPct))
-          ? Math.min(70, Math.max(0, Number(parsed.wholesaleDiscountPct)))
-          : DEFAULT_PRICING.wholesaleDiscountPct;
-
-        pricing = {
-          materials: mergedMaterials,
-          infills,
-          finishCost: { ...DEFAULT_PRICING.finishCost, ...(parsed.finishCost || {}) },
-          setupFee: Number.isFinite(Number(parsed.setupFee)) ? Number(parsed.setupFee) : DEFAULT_PRICING.setupFee,
-          minOrder: Number.isFinite(Number(parsed.minOrder)) ? Number(parsed.minOrder) : DEFAULT_PRICING.minOrder,
-          maxDimsMm: Array.isArray(parsed.maxDimsMm) && parsed.maxDimsMm.length === 3
-            ? parsed.maxDimsMm.map(n => Number(n) || 256)
-            : structuredClone(DEFAULT_PRICING.maxDimsMm),
-          wholesaleMinQty,
-          wholesaleDiscountPct
-        };
-      } catch (err) {
-        console.warn('Не удалось распарсить calc_pricing_json, используем дефолты:', err);
-      }
-    }
-
-    async function loadSettings() {
-      const { data, error } = await supabaseClient
-        .from('settings')
-        .select('key, value')
-        .in('key', ['telegram_username', 'site_visits', 'calc_pricing_json']);
-
-      if (!error && Array.isArray(data)) {
-        const tgRow = data.find(row => row.key === 'telegram_username');
-        const visitsRow = data.find(row => row.key === 'site_visits');
-        const pricingRow = data.find(row => row.key === 'calc_pricing_json');
-
-        if (tgRow && tgRow.value) telegramUsername = tgRow.value;
-        if (visitsRow && visitsRow.value) siteVisits = Number.parseInt(visitsRow.value, 10) || 0;
-        if (pricingRow && pricingRow.value) mergePricing(pricingRow.value);
-      }
-      headerTgLink.href = buildTelegramUrl();
-      renderVisitsBadge();
-      hydrateCalcControlsFromPricing();
-    }
-
-    async function trackSiteVisit() {
-      const sessionKey = '3d_studio_visit_tracked';
-      if (sessionStorage.getItem(sessionKey)) return;
-
-      sessionStorage.setItem(sessionKey, '1');
-      const [totalRes, dailyRes] = await Promise.all([
-        supabaseClient.rpc('increment_site_visit'),
-        supabaseClient.rpc('increment_daily_visit')
+    async function loadData() {
+      const [{ data: prods, error: pErr }, { data: sets, error: sErr }] = await Promise.all([
+        sb.from('products').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+        sb.from('settings').select('key, value')
       ]);
 
-      if (!totalRes.error) {
-        siteVisits += 1;
-        renderVisitsBadge();
-      } else {
-        console.error('Ошибка учёта визита:', totalRes.error);
+      if (!pErr && Array.isArray(prods)) state.products = prods;
+      if (!sErr && Array.isArray(sets)) {
+        for (const row of sets) state.settings[row.key] = row.value;
       }
 
-      if (dailyRes.error) {
-        console.error('Ошибка учёта дневного визита:', dailyRes.error);
-      }
+      parseSettings();
+      renderCategories();
+      renderCatalog();
+      renderContentSections();
+      hydrateCalcOptions();
+      applyCalcHashIfPresent();
+      openProductFromHashIfPresent();
     }
 
-    async function loadProducts() {
-      const { data, error } = await supabaseClient
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        catalogGrid.innerHTML = `<div class="state-message">Ошибка загрузки каталога. Проверь ключи Supabase.</div>`;
-        console.error(error);
-        return;
-      }
-
-      products = data || [];
-      renderProducts();
+    function safeJson(val, fallback) {
+      if (!val) return fallback;
+      if (typeof val === 'object') return val;
+      try { return JSON.parse(val); } catch { return fallback; }
     }
 
-    function renderProducts() {
-      if (products.length === 0) {
-        catalogGrid.innerHTML = `<div class="state-message">В каталоге пока нет изделий.</div>`;
-        return;
-      }
-
-      catalogGrid.innerHTML = products.map(item => `
-        <article class="card" onclick="openProductModal('${item.id}')">
-          <div class="card-img-wrap">
-            <img src="${item.image_url}" alt="${escapeHtml(item.name)}" loading="lazy" />
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${escapeHtml(item.name)}</h3>
-            <div class="card-meta">
-              <span>Размер: ${escapeHtml(item.size)}</span>
-              <span>Срок: ${escapeHtml(item.lead_time)}</span>
-            </div>
-            <div class="card-footer">
-              <span class="card-price">${formatPrice(item.price)}</span>
-              <span class="btn btn-secondary btn-sm">Подробнее</span>
-            </div>
-          </div>
-          <div class="card-admin-actions" onclick="event.stopPropagation()">
-            <span class="card-views-count" id="views-${item.id}">👁 ${item.views || 0}</span>
-            <button class="btn btn-secondary btn-sm" style="flex:1" onclick="openEditModal('${item.id}')">Редактировать</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${item.id}')">Удалить</button>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    window.openProductModal = async function(id) {
-      const product = products.find(p => p.id === id);
-      if (!product) return;
-
-      document.getElementById('pmImg').src = product.image_url;
-      document.getElementById('pmImg').alt = product.name;
-      document.getElementById('pmTitle').textContent = product.name;
-      document.getElementById('pmPrice').textContent = formatPrice(product.price);
-      document.getElementById('pmSize').textContent = product.size;
-      document.getElementById('pmLeadTime').textContent = product.lead_time;
-      document.getElementById('pmOrderBtn').href = buildTelegramUrl(product);
-
-      openModal('productModal');
-
-      const viewedKey = `3d_studio_viewed_${id}`;
-      if (sessionStorage.getItem(viewedKey)) return;
-      sessionStorage.setItem(viewedKey, '1');
-
-      const { error } = await supabaseClient.rpc('increment_product_view', { product_id: id });
-      if (!error) {
-        product.views = (product.views || 0) + 1;
-        const viewsEl = document.getElementById(`views-${id}`);
-        if (viewsEl) viewsEl.textContent = `👁 ${product.views}`;
-      } else {
-        console.error('Ошибка RPC increment_product_view (проверь SQL в Supabase):', error);
-      }
-    };
-
-    // ==================== ПАРСЕР STL И КАЛЬКУЛЯТОР ====================
-    function hydrateCalcControlsFromPricing() {
-      const matSelect = document.getElementById('calcMaterial');
-      const enabledKeys = Object.keys(MATERIAL_META).filter(k => pricing.materials[k]?.enabled);
-      if (enabledKeys.length > 0) {
-        const prev = matSelect.value;
-        matSelect.innerHTML = enabledKeys
-          .map(k => `<option value="${k}">${MATERIAL_META[k]}</option>`)
-          .join('');
-        matSelect.value = enabledKeys.includes(prev) ? prev : enabledKeys[0];
-      } else {
-        matSelect.innerHTML = `<option value="">Нет доступных материалов</option>`;
-      }
-
-      const infillSelect = document.getElementById('calcInfill');
-      const prevInfill = infillSelect.value;
-      infillSelect.innerHTML = pricing.infills
-        .map((inf, idx) => `<option value="${idx}">${escapeHtml(inf.label)} (${inf.pct}%)</option>`)
-        .join('');
-      if (pricing.infills[Number(prevInfill)]) {
-        infillSelect.value = prevInfill;
-      } else {
-        const idx15 = pricing.infills.findIndex(x => Number(x.pct) === 15);
-        infillSelect.value = idx15 >= 0 ? String(idx15) : '0';
-      }
-
-      const finishList = document.getElementById('calcFinishList');
-      finishList.innerHTML = Object.keys(FINISH_META).map(key => {
-        const cost = Number(pricing.finishCost[key] ?? 0);
-        const checked = selectedFinishes.has(key) ? 'checked' : '';
-        return `
-          <label class="check-item">
-            <input type="checkbox" data-finish="${key}" ${checked} />
-            <span>${FINISH_META[key]} (+${formatPrice(cost)})</span>
-          </label>
-        `;
-      }).join('');
-
-      finishList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener('change', () => {
-          const key = cb.dataset.finish;
-          if (cb.checked) selectedFinishes.add(key);
-          else selectedFinishes.delete(key);
-          recalculateQuote();
-        });
-      });
-
-      const [lx, ly, lz] = pricing.maxDimsMm || [256, 256, 256];
-      document.getElementById('dimScaleInfo').textContent =
-        `Лимит области печати: ${lx} × ${ly} × ${lz} мм. При изменении любой оси остальные пересчитываются пропорционально.`;
-    }
-
-    function syncDimsInputsFromBase() {
-      document.getElementById('dimX').value = (baseDimsMm[0] * scaleFactor).toFixed(1);
-      document.getElementById('dimY').value = (baseDimsMm[1] * scaleFactor).toFixed(1);
-      document.getElementById('dimZ').value = (baseDimsMm[2] * scaleFactor).toFixed(1);
-    }
-
-    function onDimAxisInput(axisIndex) {
-      const ids = ['dimX', 'dimY', 'dimZ'];
-      const val = Number(document.getElementById(ids[axisIndex]).value);
-      const baseVal = baseDimsMm[axisIndex] || 1;
-      if (Number.isFinite(val) && val > 0 && baseVal > 0) {
-        scaleFactor = val / baseVal;
-        syncDimsInputsFromBase();
-      }
-      recalculateQuote();
-    }
-
-    function parseStlBuffer(buffer) {
-      const view = new DataView(buffer);
-      let isAscii = false;
-
-      if (buffer.byteLength > 84) {
-        const triCount = view.getUint32(80, true);
-        const expectedSize = 84 + triCount * 50;
-        if (expectedSize !== buffer.byteLength) {
-          const headerText = new TextDecoder('utf-8').decode(buffer.slice(0, 256));
-          if (/solid\s/i.test(headerText) && /facet\s+normal/i.test(headerText)) {
-            isAscii = true;
-          }
-        }
-      } else {
-        isAscii = true;
-      }
-
-      let minX = Infinity, minY = Infinity, minZ = Infinity;
-      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-      let signedVolume = 0;
-      let triProcessed = 0;
-
-      const addTriangle = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
-        const v321 = cx * by * az;
-        const v231 = bx * cy * az;
-        const v312 = cx * ay * bz;
-        const v132 = ax * cy * bz;
-        const v213 = bx * ay * cz;
-        const v123 = ax * by * cz;
-        signedVolume += (1.0 / 6.0) * (-v321 + v231 + v312 - v132 - v213 + v123);
-
-        for (const [x, y, z] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz]]) {
-          if (x < minX) minX = x;
-          if (y < minY) minY = y;
-          if (z < minZ) minZ = z;
-          if (x > maxX) maxX = x;
-          if (y > maxY) maxY = y;
-          if (z > maxZ) maxZ = z;
-        }
-        triProcessed += 1;
+    function parseSettings() {
+      const pricingRaw = safeJson(state.settings.calc_pricing_json, {});
+      state.pricing = {
+        ...structuredClone(DEFAULT_PRICING),
+        ...pricingRaw,
+        materials: { ...DEFAULT_PRICING.materials, ...(pricingRaw.materials || {}) },
+        enabledMaterials: { ...DEFAULT_PRICING.enabledMaterials, ...(pricingRaw.enabledMaterials || {}) },
+        densities: { ...DEFAULT_PRICING.densities, ...(pricingRaw.densities || {}) },
+        infillMult: { ...DEFAULT_PRICING.infillMult, ...(pricingRaw.infillMult || {}) },
+        finishCost: { ...DEFAULT_PRICING.finishCost, ...(pricingRaw.finishCost || {}) },
+        maxDimsMm: Array.isArray(pricingRaw.maxDimsMm) ? pricingRaw.maxDimsMm : DEFAULT_PRICING.maxDimsMm
       };
+      const colorsRaw = safeJson(state.settings.colors_json, DEFAULT_COLORS);
+      if (Array.isArray(colorsRaw) && colorsRaw.length) state.colors = colorsRaw;
 
-      if (!isAscii) {
-        const triCount = view.getUint32(80, true);
-        if (triCount === 0 || 84 + triCount * 50 > buffer.byteLength) {
-          throw new Error('Повреждён бинарный STL-файл');
-        }
-        let offset = 84;
-        for (let i = 0; i < triCount; i++) {
-          const ax = view.getFloat32(offset + 12, true);
-          const ay = view.getFloat32(offset + 16, true);
-          const az = view.getFloat32(offset + 20, true);
-          const bx = view.getFloat32(offset + 24, true);
-          const by = view.getFloat32(offset + 28, true);
-          const bz = view.getFloat32(offset + 32, true);
-          const cx = view.getFloat32(offset + 36, true);
-          const cy = view.getFloat32(offset + 40, true);
-          const cz = view.getFloat32(offset + 44, true);
-          addTriangle(ax, ay, az, bx, by, bz, cx, cy, cz);
-          offset += 50;
-        }
-      } else {
-        const text = new TextDecoder('utf-8').decode(buffer);
-        const vertexRegex = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/g;
-        const coords = [];
-        let match;
-        while ((match = vertexRegex.exec(text)) !== null) {
-          coords.push(Number(match[1]), Number(match[2]), Number(match[3]));
-          if (coords.length === 9) {
-            addTriangle(...coords);
-            coords.length = 0;
-          }
-        }
-        if (triProcessed === 0) throw new Error('Не удалось прочитать треугольники в STL');
-      }
+      const reviewsRaw = safeJson(state.settings.reviews_json, DEFAULT_REVIEWS);
+      if (Array.isArray(reviewsRaw)) state.reviews = reviewsRaw;
 
-      const volumeCm3 = Math.max(0.1, Math.abs(signedVolume) / 1000);
-      const dimsMm = [
-        Math.max(1, Math.round((maxX - minX) * 10) / 10),
-        Math.max(1, Math.round((maxY - minY) * 10) / 10),
-        Math.max(1, Math.round((maxZ - minZ) * 10) / 10)
-      ];
-
-      return { volumeCm3, dimsMm };
+      const infoRaw = safeJson(state.settings.info_blocks_json, DEFAULT_INFO);
+      if (infoRaw && typeof infoRaw === 'object') state.info = { ...DEFAULT_INFO, ...infoRaw };
     }
 
-    function recalculateQuote() {
-      const matKey = document.getElementById('calcMaterial').value;
-      const infillIdx = Number.parseInt(document.getElementById('calcInfill').value, 10) || 0;
-      const infillCfg = pricing.infills[infillIdx] || { label: 'Стандартное', pct: 15, mult: 1.0 };
-      const qtyRaw = Number.parseInt(document.getElementById('calcQty').value, 10);
-      const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(qtyRaw, 10000) : 1;
-
-      const matCfg = pricing.materials[matKey];
-      const costPerG = matCfg ? Number(matCfg.spoolPriceKg) / 1000 : 1.3;
-      const marginMult = matCfg ? Number(matCfg.marginMult ?? 2.5) : 2.5;
-      const density = matCfg ? Number(matCfg.density) : 1.24;
-
-      const finishSum = Array.from(selectedFinishes).reduce(
-        (acc, key) => acc + Number(pricing.finishCost[key] ?? 0),
-        0
-      );
-      const setupFee = Number(pricing.setupFee ?? 150);
-      const minOrder = Number(pricing.minOrder ?? 500);
-
-      const currentDims = baseDimsMm.map(d => Math.round(d * scaleFactor * 10) / 10);
-      const [maxXLim, maxYLim, maxZLim] = pricing.maxDimsMm || [256, 256, 256];
-      const outOfBounds = currentDims[0] > maxXLim || currentDims[1] > maxYLim || currentDims[2] > maxZLim;
-
-      let weightG = 0;
-      let isRequestOnly = false;
-      let warningMsg = '';
-
-      if (!matCfg || !matCfg.enabled) {
-        isRequestOnly = true;
-        warningMsg = 'Сейчас нет доступных материалов в наличии — расчёт возможен только по запросу.';
-      } else if (calcErrorReason) {
-        isRequestOnly = true;
-        warningMsg = calcErrorReason;
-      } else if (calcMode === 'stl' && stlData) {
-        const scaledVol = baseVolumeCm3 * Math.pow(scaleFactor, 3);
-        weightG = Math.max(1, Math.round(scaledVol * density * (0.35 + 0.65 * (infillCfg.pct / 100))));
-      } else if (calcMode === 'manual') {
-        const manualRaw = Number(document.getElementById('calcManualWeight').value);
-        if (!Number.isFinite(manualRaw) || manualRaw <= 0) {
-          isRequestOnly = true;
-          warningMsg = 'Введите корректный вес больше 0 г.';
-        } else {
-          weightG = Math.max(1, Math.round(manualRaw * Math.pow(scaleFactor, 3)));
-        }
-      } else {
-        weightG = Math.max(1, Math.round(80 * Math.pow(scaleFactor, 3)));
-        warningMsg = 'STL не загружен — показан примерный расчёт для базовых размеров.';
-      }
-
-      if (outOfBounds) {
-        isRequestOnly = true;
-        const dimWarn = `Габариты (${currentDims.join(' × ')} мм) превышают лимит печати (${maxXLim} × ${maxYLim} × ${maxZLim} мм). Нужен расчёт по запросу.`;
-        warningMsg = warningMsg ? `${warningMsg} ${dimWarn}` : dimWarn;
-      }
-
-      const warnEl = document.getElementById('calcWarning');
-      if (warningMsg) {
-        warnEl.textContent = warningMsg;
-        warnEl.style.display = 'block';
-      } else {
-        warnEl.style.display = 'none';
-      }
-
-      const unitPrice = weightG * costPerG * marginMult * Number(infillCfg.mult) + finishSum + setupFee;
-      const baseTotal = Math.max(minOrder, unitPrice * qty);
-
-      const wholesaleMinQty = Number(pricing.wholesaleMinQty ?? 10);
-      const wholesaleDiscountPct = Number(pricing.wholesaleDiscountPct ?? 0);
-      const isWholesale = qty >= wholesaleMinQty;
-
-      const discountFactor = isWholesale ? (1 - wholesaleDiscountPct / 100) : 1;
-      const finalTotal = isWholesale ? Math.max(minOrder, baseTotal * discountFactor) : baseTotal;
-
-      document.getElementById('calcWeightOut').textContent = `${weightG} г`;
-      const extraDays = selectedFinishes.has('painting') ? 2 : 0;
-      const days = Math.max(1, Math.ceil((weightG * qty) / 250) + extraDays);
-      document.getElementById('calcLeadOut').textContent = `${days}–${days + 1} дн.`;
-
-      const discountRow = document.getElementById('wholesaleDiscountRow');
-      if (isWholesale && wholesaleDiscountPct > 0 && !isRequestOnly) {
-        discountRow.style.display = 'flex';
-        document.getElementById('calcDiscountOut').textContent = `−${wholesaleDiscountPct}%`;
-      } else {
-        discountRow.style.display = 'none';
-      }
-
-      document.getElementById('calcTotalOut').textContent = isRequestOnly ? 'По запросу' : formatPrice(finalTotal);
-
-      const finishNames = Array.from(selectedFinishes).map(k => FINISH_META[k] || k);
-      const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
-      const baseLines = [
-        'Здравствуйте! Расчёт из каталога 3D Studio:',
-        `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
-        `• Габариты: ${currentDims.join(' × ')} мм (масштаб ×${scaleFactor.toFixed(2)})`,
-        `• Материал: ${matCfg ? MATERIAL_META[matKey] : 'не выбран'}`,
-        `• Заполнение: ${infillCfg.label} (${infillCfg.pct}%)`,
-        `• Допы: ${finishNames.length ? finishNames.join(', ') : 'нет'}`,
-        `• Вес 1 шт.: ${weightG} г`,
-        `• Тираж: ${qty} шт.`,
-        `• Сумма: ${isRequestOnly ? 'Расчёт по запросу' : `~${formatPrice(finalTotal)}`}`
-      ];
-
-      document.getElementById('calcOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(baseLines.join('\n'))}`;
-
-      const wholesaleWrap = document.getElementById('wholesaleActionWrap');
-      wholesaleWrap.classList.toggle('visible', isWholesale);
-      wholesaleWrap.setAttribute('aria-hidden', String(!isWholesale));
-
-      const wholesaleLines = [
-        'Здравствуйте! ОПТОВАЯ ЗАЯВКА из каталога 3D Studio:',
-        `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
-        `• Габариты: ${currentDims.join(' × ')} мм (масштаб ×${scaleFactor.toFixed(2)})`,
-        `• Материал: ${matCfg ? MATERIAL_META[matKey] : 'не выбран'}`,
-        `• Заполнение: ${infillCfg.label} (${infillCfg.pct}%)`,
-        `• Допы: ${finishNames.length ? finishNames.join(', ') : 'нет'}`,
-        `• Вес 1 шт.: ${weightG} г`,
-        `• Тираж: ${qty} шт. (порог опта от ${wholesaleMinQty} шт.)`,
-        wholesaleDiscountPct > 0 ? `• Оптовая скидка: ${wholesaleDiscountPct}%` : null,
-        `• Ориентировочная сумма с оптом: ${isRequestOnly ? 'Расчёт по запросу' : `~${formatPrice(finalTotal)}`}`
-      ].filter(Boolean);
-
-      document.getElementById('wholesaleOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(wholesaleLines.join('\n'))}`;
+    function getProductPhotos(p) {
+      const arr = Array.isArray(p.gallery) ? p.gallery.filter(Boolean) : [];
+      if (arr.length) return arr;
+      return p.image_url ? [p.image_url] : [];
     }
 
-    function setCalcMode(mode) {
-      calcMode = mode;
-      document.getElementById('modeStlBtn').classList.toggle('active', mode === 'stl');
-      document.getElementById('modeManualBtn').classList.toggle('active', mode === 'manual');
-      document.getElementById('calcStlBlock').style.display = mode === 'stl' ? 'block' : 'none';
-      document.getElementById('calcManualBlock').style.display = mode === 'manual' ? 'block' : 'none';
-      recalculateQuote();
+    function renderCategories() {
+      const visible = state.products.filter(p => !p.is_hidden);
+      const cats = ['Все', ...new Set(visible.map(p => p.category || 'Другое'))];
+      const wrap = document.getElementById('categoryChips');
+      wrap.innerHTML = '';
+      cats.forEach(cat => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (state.activeCategory === cat ? ' active' : '');
+        b.textContent = cat;
+        b.addEventListener('click', () => { state.activeCategory = cat; renderCategories(); renderCatalog(); });
+        wrap.appendChild(b);
+      });
     }
 
-    document.getElementById('btnOpenCalc').addEventListener('click', () => {
-      hydrateCalcControlsFromPricing();
-      syncDimsInputsFromBase();
-      recalculateQuote();
-      openModal('calcModal');
-    });
-    document.getElementById('btnHeroCalc').addEventListener('click', () => {
-      hydrateCalcControlsFromPricing();
-      syncDimsInputsFromBase();
-      recalculateQuote();
-      openModal('calcModal');
-    });
-    document.getElementById('modeStlBtn').addEventListener('click', () => setCalcMode('stl'));
-    document.getElementById('modeManualBtn').addEventListener('click', () => setCalcMode('manual'));
+    function renderCatalog() {
+      const grid = document.getElementById('catalogGrid');
+      let list = state.products.filter(p => !p.is_hidden);
+      if (state.activeCategory !== 'Все') list = list.filter(p => (p.category || 'Другое') === state.activeCategory);
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.trim().toLowerCase();
+        list = list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
+      }
+      if (state.sortBy === 'views') list.sort((a, b) => (b.views || 0) - (a.views || 0));
+      if (state.sortBy === 'price_asc') list.sort((a, b) => (a.price || 0) - (b.price || 0));
+      if (state.sortBy === 'price_desc') list.sort((a, b) => (b.price || 0) - (a.price || 0));
 
-    document.getElementById('dimX').addEventListener('change', () => onDimAxisInput(0));
-    document.getElementById('dimY').addEventListener('change', () => onDimAxisInput(1));
-    document.getElementById('dimZ').addEventListener('change', () => onDimAxisInput(2));
-
-    ['calcMaterial', 'calcInfill', 'calcQty', 'calcManualWeight'].forEach(id => {
-      document.getElementById(id).addEventListener('input', recalculateQuote);
-      document.getElementById(id).addEventListener('change', recalculateQuote);
-    });
-
-    document.getElementById('btnRemoveStl').addEventListener('click', () => {
-      resetCalcFileState();
-      recalculateQuote();
-    });
-
-    document.getElementById('calcStlFile').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      const metaEl = document.getElementById('stlMeta');
-      const removeBtn = document.getElementById('btnRemoveStl');
-      calcErrorReason = '';
-      stlData = null;
-
-      if (!file) {
-        resetCalcFileState();
-        recalculateQuote();
+      grid.innerHTML = '';
+      if (!list.length) {
+        grid.innerHTML = '<div class="panel">По вашему запросу ничего не найдено.</div>';
         return;
       }
 
-      removeBtn.style.display = 'inline-flex';
-
-      if (file.size > 50 * 1024 * 1024) {
-        calcErrorReason = 'Файл больше 50 МБ. Отправьте его напрямую в Telegram для ручного расчёта.';
-        metaEl.textContent = calcErrorReason;
-        recalculateQuote();
-        return;
-      }
-
-      try {
-        const buffer = await file.arrayBuffer();
-        const parsed = parseStlBuffer(buffer);
-        stlData = { name: file.name };
-        baseDimsMm = parsed.dimsMm;
-        baseVolumeCm3 = parsed.volumeCm3;
-        scaleFactor = 1;
-        syncDimsInputsFromBase();
-        metaEl.textContent = `Файл: ${file.name} · Объём: ${parsed.volumeCm3.toFixed(1)} см³ · ${parsed.dimsMm.join(' × ')} мм`;
-      } catch (err) {
-        calcErrorReason = `Не удалось прочитать STL (${err.message}). Проверьте файл или удалите его.`;
-        metaEl.textContent = calcErrorReason;
-      }
-      recalculateQuote();
-    });
-
-    // ==================== ТАРИФЫ КАЛЬКУЛЯТОРА (АДМИНКА) ====================
-    let draftInfills = [];
-
-    function renderAdminPricingLists() {
-      const matContainer = document.getElementById('adminMaterialsList');
-      matContainer.innerHTML = Object.keys(MATERIAL_META).map(key => {
-        const m = pricing.materials[key] || { spoolPriceKg: 1300, marginMult: 2.5, density: 1.24, enabled: true };
-        return `
-          <div class="admin-mat-card">
-            <strong>${key}</strong>
-            <div>
-              <span class="admin-col-label">Катушка 1 кг (₽)</span>
-              <input type="number" class="form-control" data-mat-price="${key}" min="0" step="10" value="${m.spoolPriceKg}" />
+      list.forEach(p => {
+        const photos = getProductPhotos(p);
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-img-wrap"><img src="${photos[0] || ''}" alt="${escapeHtml(p.name || '')}" loading="lazy" /></div>
+          <div class="card-body">
+            <div class="card-meta"><span>${escapeHtml(p.category || 'Другое')}</span><span>👁 ${p.views || 0}</span></div>
+            <h3 class="card-title">${escapeHtml(p.name || '')}</h3>
+            <div class="card-price">${Number(p.price || 0).toLocaleString('ru-RU')} ₽</div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm btn-open" style="flex:1;">Подробнее</button>
+              <button class="btn btn-sm btn-share">Ссылка</button>
             </div>
-            <div>
-              <span class="admin-col-label">Наценка (×)</span>
-              <input type="number" class="form-control" data-mat-margin="${key}" min="1" max="20" step="0.1" value="${m.marginMult ?? 2.5}" />
-            </div>
-            <label class="toggle-label" style="margin-top: 14px;">
-              <input type="checkbox" data-mat-enabled="${key}" ${m.enabled ? 'checked' : ''} />
-              В наличии
-            </label>
           </div>
         `;
-      }).join('');
+        card.querySelector('.card-img-wrap').addEventListener('click', () => openProductModal(p));
+        card.querySelector('.card-title').addEventListener('click', () => openProductModal(p));
+        card.querySelector('.btn-open').addEventListener('click', () => openProductModal(p));
+        card.querySelector('.btn-share').addEventListener('click', () => copyProductLink(p.id));
+        grid.appendChild(card);
+      });
+    }
 
-      const infContainer = document.getElementById('adminInfillsList');
-      infContainer.innerHTML = draftInfills.map((inf, idx) => `
-        <div class="admin-infill-row">
-          <div>
-            <span class="admin-col-label">Название</span>
-            <input type="text" class="form-control" data-inf-label="${idx}" value="${escapeHtml(inf.label)}" required />
-          </div>
-          <div>
-            <span class="admin-col-label">% заполнения</span>
-            <input type="number" class="form-control" data-inf-pct="${idx}" min="1" max="100" step="1" value="${inf.pct}" required />
-          </div>
-          <div>
-            <span class="admin-col-label">Коэф. цены</span>
-            <input type="number" class="form-control" data-inf-mult="${idx}" min="0.5" max="5" step="0.01" value="${inf.mult}" required />
-          </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top: 14px;" data-inf-del="${idx}">✕</button>
+    function renderContentSections() {
+      const revGrid = document.getElementById('reviewsGrid');
+      revGrid.innerHTML = state.reviews.map(r => `
+        <div class="panel">
+          ${r.image_url ? `<img src="${r.image_url}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-bottom:10px;" />` : ''}
+          <div style="font-weight:600;">${escapeHtml(r.author || 'Клиент')} · <span style="color:var(--muted);font-weight:400;">${escapeHtml(r.item || '')}</span></div>
+          <p style="margin:6px 0 0;color:var(--muted);">${escapeHtml(r.text || '')}</p>
         </div>
       `).join('');
 
-      infContainer.querySelectorAll('[data-inf-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const i = Number(btn.dataset.infDel);
-          if (draftInfills.length <= 1) return;
-          syncDraftInfillsFromDom();
-          draftInfills.splice(i, 1);
-          renderAdminPricingLists();
+      document.getElementById('deliveryGrid').innerHTML = `
+        <div class="panel"><strong>Доставка</strong><p style="color:var(--muted);margin:6px 0 0;">${escapeHtml(state.info.delivery || '')}</p></div>
+        <div class="panel"><strong>Оплата</strong><p style="color:var(--muted);margin:6px 0 0;">${escapeHtml(state.info.payment || '')}</p></div>
+      `;
+
+      const faqList = document.getElementById('faqList');
+      faqList.innerHTML = (state.info.faq || []).map(item => `
+        <details class="faq-item">
+          <summary>${escapeHtml(item.q || '')}</summary>
+          <p>${escapeHtml(item.a || '')}</p>
+        </details>
+      `).join('');
+    }
+
+    function renderSwatches(container, onSelect, currentVal) {
+      const activeColors = state.colors.filter(c => c.enabled !== false);
+      container.innerHTML = '';
+      activeColors.forEach((c, idx) => {
+        const name = c.name || `Цвет ${idx + 1}`;
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'swatch' + (currentVal === name ? ' active' : '');
+        el.innerHTML = `<span class="dot" style="background:${c.hex || '#888'}"></span><span>${escapeHtml(name)}</span>`;
+        el.addEventListener('click', () => {
+          onSelect(name);
+          renderSwatches(container, onSelect, name);
         });
+        container.appendChild(el);
       });
     }
 
-    function syncDraftInfillsFromDom() {
-      const rows = document.querySelectorAll('#adminInfillsList .admin-infill-row');
-      draftInfills = Array.from(rows).map((row, idx) => ({
-        label: row.querySelector(`[data-inf-label="${idx}"]`).value.trim() || 'Стандартное',
-        pct: Number(row.querySelector(`[data-inf-pct="${idx}"]`).value) || 15,
-        mult: Number(row.querySelector(`[data-inf-mult="${idx}"]`).value) || 1.0
-      }));
+    async function openProductModal(p) {
+      state.currentProduct = p;
+      const photos = getProductPhotos(p);
+      document.getElementById('pmTitle').textContent = p.name || '';
+      document.getElementById('pmPrice').textContent = `${Number(p.price || 0).toLocaleString('ru-RU')} ₽`;
+      document.getElementById('pmDesc').textContent = p.description || '';
+      document.getElementById('pmQty').value = 1;
+
+      const mainImg = document.getElementById('pmMainImg');
+      const thumbs = document.getElementById('pmThumbs');
+      mainImg.src = photos[0] || '';
+      thumbs.innerHTML = '';
+      photos.forEach((url, i) => {
+        const im = document.createElement('img');
+        im.src = url;
+        if (i === 0) im.classList.add('active');
+        im.addEventListener('click', () => {
+          mainImg.src = url;
+          thumbs.querySelectorAll('img').forEach(x => x.classList.remove('active'));
+          im.classList.add('active');
+        });
+        thumbs.appendChild(im);
+      });
+
+      const firstColor = (state.colors.find(c => c.enabled !== false) || {}).name || 'По умолчанию';
+      state.selectedProductColor = firstColor;
+      renderSwatches(document.getElementById('pmColors'), v => { state.selectedProductColor = v; }, firstColor);
+
+      openModal('productModal');
+
+      const seenKey = `viewed_${p.id}`;
+      if (!sessionStorage.getItem(seenKey)) {
+        sessionStorage.setItem(seenKey, '1');
+        try {
+          await sb.rpc('increment_product_view', { product_id: p.id });
+          p.views = (p.views || 0) + 1;
+          renderCatalog();
+        } catch (e) { console.error('RPC increment_product_view:', e); }
+      }
     }
 
-    document.getElementById('btnAddInfill').addEventListener('click', () => {
-      syncDraftInfillsFromDom();
-      draftInfills.push({ label: 'Усиленное', pct: 50, mult: 1.25 });
-      renderAdminPricingLists();
+    async function copyProductLink(id) {
+      const url = `${location.origin}${location.pathname}#product=${encodeURIComponent(id)}`;
+      await navigator.clipboard.writeText(url);
+      trackEvent('share_copy');
+      toast('Ссылка на товар скопирована');
+    }
+
+    function openProductFromHashIfPresent() {
+      const m = location.hash.match(/#product=([^&]+)/);
+      if (!m) return;
+      const found = state.products.find(p => String(p.id) === decodeURIComponent(m[1]));
+      if (found) openProductModal(found);
+    }
+
+    document.getElementById('pmShare').addEventListener('click', () => {
+      if (state.currentProduct) copyProductLink(state.currentProduct.id);
     });
 
-    document.getElementById('btnOpenPricing').addEventListener('click', () => {
-      draftInfills = structuredClone(pricing.infills);
-      renderAdminPricingLists();
-      const [mx, my, mz] = pricing.maxDimsMm || [256, 256, 256];
-      document.getElementById('maxDimX').value = mx;
-      document.getElementById('maxDimY').value = my;
-      document.getElementById('maxDimZ').value = mz;
-      document.getElementById('finishSanding').value = pricing.finishCost.sanding ?? 350;
-      document.getElementById('finishPainting').value = pricing.finishCost.painting ?? 900;
-      document.getElementById('finishInserts').value = pricing.finishCost.inserts ?? 250;
-      document.getElementById('priceSetup').value = pricing.setupFee;
-      document.getElementById('priceMinOrder').value = pricing.minOrder;
-      document.getElementById('wholesaleMinQty').value = pricing.wholesaleMinQty ?? 10;
-      document.getElementById('wholesaleDiscountPct').value = pricing.wholesaleDiscountPct ?? 10;
-      document.getElementById('pricingError').style.display = 'none';
-      openModal('pricingModal');
+    document.getElementById('pmOrderBtn').addEventListener('click', async () => {
+      const p = state.currentProduct;
+      if (!p) return;
+      const qty = Math.max(1, Number(document.getElementById('pmQty').value) || 1);
+      try { await sb.rpc('increment_product_order_click', { p_product_id: p.id }); } catch (_) {}
+      const text = `Здравствуйте! Хочу заказать: ${p.name}, цвет: ${state.selectedProductColor}, кол-во: ${qty} шт.`;
+      window.open(`https://t.me/${CONFIG.TELEGRAM_USERNAME}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     });
 
-    document.getElementById('pricingForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btnSavePricing');
-      const errEl = document.getElementById('pricingError');
-      btn.disabled = true;
-      btn.textContent = 'Сохранение...';
-      errEl.style.display = 'none';
-
-      for (const key of Object.keys(MATERIAL_META)) {
-        const priceInput = document.querySelector(`[data-mat-price="${key}"]`);
-        const marginInput = document.querySelector(`[data-mat-margin="${key}"]`);
-        const enabledInput = document.querySelector(`[data-mat-enabled="${key}"]`);
-        pricing.materials[key].spoolPriceKg = Math.max(0, Number(priceInput.value) || 0);
-        pricing.materials[key].marginMult = Math.max(1, Number(marginInput.value) || 2.5);
-        pricing.materials[key].enabled = Boolean(enabledInput.checked);
-      }
-
-      syncDraftInfillsFromDom();
-      pricing.infills = draftInfills;
-      pricing.maxDimsMm = [
-        Math.max(10, Number(document.getElementById('maxDimX').value) || 256),
-        Math.max(10, Number(document.getElementById('maxDimY').value) || 256),
-        Math.max(10, Number(document.getElementById('maxDimZ').value) || 256)
-      ];
-      pricing.finishCost = {
-        sanding: Math.max(0, Number(document.getElementById('finishSanding').value) || 0),
-        painting: Math.max(0, Number(document.getElementById('finishPainting').value) || 0),
-        inserts: Math.max(0, Number(document.getElementById('finishInserts').value) || 0)
-      };
-      pricing.setupFee = Math.max(0, Number(document.getElementById('priceSetup').value) || 0);
-      pricing.minOrder = Math.max(0, Number(document.getElementById('priceMinOrder').value) || 0);
-      pricing.wholesaleMinQty = Math.max(2, Math.round(Number(document.getElementById('wholesaleMinQty').value) || 10));
-      pricing.wholesaleDiscountPct = Math.min(70, Math.max(0, Number(document.getElementById('wholesaleDiscountPct').value) || 0));
-
-      const { error } = await supabaseClient
-        .from('settings')
-        .upsert({ key: 'calc_pricing_json', value: JSON.stringify(pricing) }, { onConflict: 'key' });
-
-      btn.disabled = false;
-      btn.textContent = 'Сохранить тарифы';
-
-      if (error) {
-        errEl.textContent = 'Ошибка сохранения: ' + error.message;
-        errEl.style.display = 'block';
+    let scene, camera, renderer, controls, meshGroup;
+    function initViewer() {
+      if (renderer) return;
+      const canvas = document.getElementById('viewerCanvas');
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      } catch {
+        document.getElementById('viewerOverlay').innerHTML = '<div>3D-просмотр недоступен на этом устройстве. Расчёт по габаритам и весу работает.</div>';
         return;
       }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 5000);
+      camera.position.set(120, 120, 120);
+      controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = true;
 
-      hydrateCalcControlsFromPricing();
-      recalculateQuote();
-      closeModal('pricingModal');
-    });
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+      dir.position.set(150, 220, 140);
+      scene.add(dir);
 
-    // ==================== АВТОРИЗАЦИЯ И CRUD ====================
-    async function checkAuth() {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      setAdminUI(Boolean(session));
+      const grid = new THREE.GridHelper(260, 26);
+      scene.add(grid);
+
+      meshGroup = new THREE.Group();
+      scene.add(meshGroup);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        resizeViewer();
+        renderer.render(scene, camera);
+      }
+      animate();
     }
 
-    function setAdminUI(isAdmin) {
-      if (isAdmin) {
-        document.body.classList.add('is-admin');
-        adminBar.classList.add('active');
-        document.getElementById('btnOpenLogin').style.display = 'none';
+    function resizeViewer() {
+      if (!renderer) return;
+      const canvas = document.getElementById('viewerCanvas');
+      const w = canvas.clientWidth;
+      const h = Math.max(1, canvas.clientHeight);
+      if (canvas.width !== w || canvas.height !== h) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    function showGeometryInViewer(geometries) {
+      initViewer();
+      if (!meshGroup) return;
+      while (meshGroup.children.length) meshGroup.remove(meshGroup.children[0]);
+
+      const material = new THREE.MeshStandardMaterial({ color: 0x2997ff, roughness: 0.45, metalness: 0.1 });
+      const box = new THREE.Box3();
+      geometries.forEach(g => {
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, material);
+        meshGroup.add(m);
+        box.expandByObject(m);
+      });
+
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      meshGroup.position.sub(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 1);
+      camera.position.set(maxDim * 1.6, maxDim * 1.3, maxDim * 1.6);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function parseSTL(buffer) {
+      const view = new DataView(buffer);
+      const isAsciiHeader = new TextDecoder().decode(buffer.slice(0, 80)).trim().startsWith('solid');
+      const triCountBin = buffer.byteLength >= 84 ? view.getUint32(80, true) : 0;
+      const expectedBinSize = 84 + triCountBin * 50;
+
+      let positions = [];
+      let volumeMm3 = 0;
+
+      if (!isAsciiHeader || expectedBinSize === buffer.byteLength) {
+        for (let i = 0; i < triCountBin; i++) {
+          const base = 84 + i * 50;
+          const v1 = [view.getFloat32(base + 12, true), view.getFloat32(base + 16, true), view.getFloat32(base + 20, true)];
+          const v2 = [view.getFloat32(base + 24, true), view.getFloat32(base + 28, true), view.getFloat32(base + 32, true)];
+          const v3 = [view.getFloat32(base + 36, true), view.getFloat32(base + 40, true), view.getFloat32(base + 44, true)];
+          positions.push(...v1, ...v2, ...v3);
+          volumeMm3 += signedVol(v1, v2, v3);
+        }
       } else {
-        document.body.classList.remove('is-admin');
-        adminBar.classList.remove('active');
-        document.getElementById('btnOpenLogin').style.display = 'inline-block';
+        const text = new TextDecoder().decode(buffer);
+        const verts = [...text.matchAll(/vertex\s+([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:e[+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:e[+-]?\d+)?)/gi)];
+        for (let i = 0; i + 2 < verts.length; i += 3) {
+          const v1 = verts[i].slice(1, 4).map(Number);
+          const v2 = verts[i + 1].slice(1, 4).map(Number);
+          const v3 = verts[i + 2].slice(1, 4).map(Number);
+          positions.push(...v1, ...v2, ...v3);
+          volumeMm3 += signedVol(v1, v2, v3);
+        }
       }
+
+      if (!positions.length) throw new Error('Не удалось прочитать треугольники STL');
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.computeBoundingBox();
+      const size = geo.boundingBox.getSize(new THREE.Vector3());
+      return { geometries: [geo], dims: [size.x, size.y, size.z], volumeCm3: Math.abs(volumeMm3) / 1000 };
     }
 
-    document.getElementById('btnOpenLogin').addEventListener('click', () => {
-      document.getElementById('loginError').style.display = 'none';
-      openModal('loginModal');
+    function signedVol(a, b, c) {
+      return (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    }
+
+    async function parse3MF(buffer) {
+      const zip = await JSZip.loadAsync(buffer);
+      const modelFile = zip.file('3D/3dmodel.model') || zip.file(/3dmodel\.model$/i)[0];
+      if (!modelFile) throw new Error('В архиве .3mf не найден 3D/3dmodel.model');
+
+      const xmlText = await modelFile.async('string');
+      if (xmlText.length > CONFIG.MAX_XML_BYTES) throw new Error('XML внутри .3mf слишком большой');
+
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const modelEl = doc.querySelector('model');
+      if (!modelEl) throw new Error('Некорректный XML в .3mf');
+
+      const unit = (modelEl.getAttribute('unit') || 'millimeter').toLowerCase();
+      const unitScale = unit === 'centimeter' ? 10 : unit === 'inch' ? 25.4 : 1;
+
+      const meshes = new Map();
+      const componentsMap = new Map();
+
+      doc.querySelectorAll('resources > object').forEach(obj => {
+        const id = obj.getAttribute('id');
+        const meshEl = obj.querySelector('mesh');
+        if (meshEl) {
+          const verts = [...meshEl.querySelectorAll('vertices > vertex')].map(v => [
+            Number(v.getAttribute('x')) * unitScale,
+            Number(v.getAttribute('y')) * unitScale,
+            Number(v.getAttribute('z')) * unitScale
+          ]);
+          const tris = [...meshEl.querySelectorAll('triangles > triangle')].map(t => [
+            Number(t.getAttribute('v1')),
+            Number(t.getAttribute('v2')),
+            Number(t.getAttribute('v3'))
+          ]);
+          meshes.set(id, { verts, tris });
+        }
+        const comps = obj.querySelectorAll('components > component');
+        if (comps.length) {
+          componentsMap.set(id, [...comps].map(c => ({
+            objectid: c.getAttribute('objectid'),
+            matrix: parseTransform(c.getAttribute('transform'))
+          })));
+        }
+      });
+
+      const geometries = [];
+      let totalVolMm3 = 0;
+      const box = new THREE.Box3();
+
+      function emitObject(id, parentMat, depth = 0) {
+        if (depth > 12) return;
+        const mesh = meshes.get(id);
+        if (mesh) {
+          const pos = [];
+          for (const [i1, i2, i3] of mesh.tris) {
+            const v1 = applyMat(mesh.verts[i1], parentMat);
+            const v2 = applyMat(mesh.verts[i2], parentMat);
+            const v3 = applyMat(mesh.verts[i3], parentMat);
+            pos.push(...v1, ...v2, ...v3);
+            totalVolMm3 += signedVol(v1, v2, v3);
+          }
+          if (pos.length) {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.computeBoundingBox();
+            box.expandByObject(new THREE.Mesh(geo));
+            geometries.push(geo);
+          }
+        }
+        const comps = componentsMap.get(id);
+        if (comps) {
+          comps.forEach(c => emitObject(c.objectid, multiplyMat(parentMat, c.matrix), depth + 1));
+        }
+      }
+
+      const items = [...doc.querySelectorAll('build > item')];
+      items.forEach(item => {
+        emitObject(item.getAttribute('objectid'), parseTransform(item.getAttribute('transform')), 0);
+      });
+
+      if (!geometries.length) throw new Error('В .3mf не найдено геометрии');
+      const size = box.getSize(new THREE.Vector3());
+      return { geometries, dims: [size.x, size.y, size.z], volumeCm3: Math.abs(totalVolMm3) / 1000 };
+    }
+
+    function parseTransform(str) {
+      if (!str) return [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+      const n = str.trim().split(/\s+/).map(Number);
+      return n.length === 12 ? n : [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+    }
+    function multiplyMat(a, b) {
+      return [
+        a[0]*b[0]+a[3]*b[1]+a[6]*b[2], a[1]*b[0]+a[4]*b[1]+a[7]*b[2], a[2]*b[0]+a[5]*b[1]+a[8]*b[2],
+        a[0]*b[3]+a[3]*b[4]+a[6]*b[5], a[1]*b[3]+a[4]*b[4]+a[7]*b[5], a[2]*b[3]+a[5]*b[4]+a[8]*b[5],
+        a[0]*b[6]+a[3]*b[7]+a[6]*b[8], a[1]*b[6]+a[4]*b[7]+a[7]*b[8], a[2]*b[6]+a[5]*b[7]+a[8]*b[8],
+        a[0]*b[9]+a[3]*b[10]+a[6]*b[11]+a[9], a[1]*b[9]+a[4]*b[10]+a[7]*b[11]+a[10], a[2]*b[9]+a[5]*b[10]+a[8]*b[11]+a[11]
+      ];
+    }
+    function applyMat(v, m) {
+      return [
+        v[0]*m[0] + v[1]*m[3] + v[2]*m[6] + m[9],
+        v[0]*m[1] + v[1]*m[4] + v[2]*m[7] + m[10],
+        v[0]*m[2] + v[1]*m[5] + v[2]*m[8] + m[11]
+      ];
+    }
+
+    function hydrateCalcOptions() {
+      const sel = document.getElementById('calcMaterial');
+      sel.innerHTML = '';
+      Object.keys(state.pricing.materials).forEach(mat => {
+        if (state.pricing.enabledMaterials?.[mat] === false) return;
+        const opt = document.createElement('option');
+        opt.value = mat;
+        opt.textContent = mat;
+        sel.appendChild(opt);
+      });
+      const firstColor = (state.colors.find(c => c.enabled !== false) || {}).name || 'Чёрный матовый';
+      state.selectedCalcColor = firstColor;
+      renderSwatches(document.getElementById('calcColors'), v => { state.selectedCalcColor = v; recalculate(); }, firstColor);
+      recalculate();
+    }
+
+    function resetCalculator() {
+      document.getElementById('modelFileInput').value = '';
+      document.getElementById('btnClearFile').style.display = 'none';
+      document.getElementById('viewerOverlay').style.display = 'flex';
+      document.getElementById('modelStats').textContent = '';
+      document.getElementById('calcError').textContent = '';
+      state.modelBaseDims = null;
+      state.modelBaseVolumeCm3 = 0;
+      state.modelFileName = '';
+      if (meshGroup) while (meshGroup.children.length) meshGroup.remove(meshGroup.children[0]);
+      recalculate();
+    }
+
+    document.getElementById('btnOpenCalc').addEventListener('click', () => {
+      openModal('calcModal');
+      initViewer();
+      trackEvent('calc_open');
     });
+    document.getElementById('btnClearFile').addEventListener('click', resetCalculator);
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const errEl = document.getElementById('loginError');
-      const btn = document.getElementById('btnLoginSubmit');
+    document.getElementById('modelFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const errEl = document.getElementById('calcError');
+      errEl.textContent = '';
 
-      btn.disabled = true;
-      btn.textContent = 'Вход...';
-      errEl.style.display = 'none';
-
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-      btn.disabled = false;
-      btn.textContent = 'Войти';
-
-      if (error) {
-        errEl.textContent = 'Неверный email или пароль';
-        errEl.style.display = 'block';
+      if (file.size > CONFIG.MAX_FILE_BYTES) {
+        errEl.textContent = 'Файл больше 50 МБ. Выберите расчёт по запросу.';
         return;
       }
-
-      closeModal('loginModal');
-      document.getElementById('loginForm').reset();
-      setAdminUI(true);
-    });
-
-    document.getElementById('btnLogout').addEventListener('click', async () => {
-      await supabaseClient.auth.signOut();
-      setAdminUI(false);
-    });
-
-    document.getElementById('editPhoto').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      const preview = document.getElementById('editPreview');
-      if (file) {
-        preview.src = URL.createObjectURL(file);
-        preview.style.display = 'block';
-      }
-    });
-
-    document.getElementById('btnAddProduct').addEventListener('click', () => {
-      document.getElementById('editorTitle').textContent = 'Добавить изделие';
-      document.getElementById('editorForm').reset();
-      document.getElementById('editId').value = '';
-      document.getElementById('editExistingImageUrl').value = '';
-      document.getElementById('editPreview').style.display = 'none';
-      document.getElementById('editorError').style.display = 'none';
-      openModal('editorModal');
-    });
-
-    window.openEditModal = function(id) {
-      const item = products.find(p => p.id === id);
-      if (!item) return;
-
-      document.getElementById('editorTitle').textContent = 'Редактировать изделие';
-      document.getElementById('editId').value = item.id;
-      document.getElementById('editExistingImageUrl').value = item.image_url;
-      document.getElementById('editName').value = item.name;
-      document.getElementById('editPrice').value = item.price;
-      document.getElementById('editSize').value = item.size;
-      document.getElementById('editLeadTime').value = item.lead_time;
-      document.getElementById('editPhoto').value = '';
-
-      const preview = document.getElementById('editPreview');
-      preview.src = item.image_url;
-      preview.style.display = 'block';
-
-      document.getElementById('editorError').style.display = 'none';
-      openModal('editorModal');
-    };
-
-    document.getElementById('editorForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('editId').value;
-      const fileInput = document.getElementById('editPhoto');
-      const file = fileInput.files[0];
-      let imageUrl = document.getElementById('editExistingImageUrl').value;
-
-      const errEl = document.getElementById('editorError');
-      const btn = document.getElementById('btnSaveProduct');
-
-      if (!id && !file) {
-        errEl.textContent = 'Пожалуйста, выберите фотографию изделия';
-        errEl.style.display = 'block';
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Сохранение...';
-      errEl.style.display = 'none';
 
       try {
-        if (file) {
-          const ext = file.name.split('.').pop();
-          const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-          const { error: uploadError } = await supabaseClient
-            .storage
-            .from('product-images')
-            .upload(fileName, file, { upsert: false });
+        const buf = await file.arrayBuffer();
+        const ext = file.name.split('.').pop().toLowerCase();
+        const parsed = ext === '3mf' ? await parse3MF(buf) : parseSTL(buf);
 
-          if (uploadError) throw uploadError;
+        state.modelFileName = file.name;
+        state.modelBaseDims = parsed.dims;
+        state.modelBaseVolumeCm3 = parsed.volumeCm3;
 
-          const { data: publicUrlData } = supabaseClient
-            .storage
-            .from('product-images')
-            .getPublicUrl(fileName);
+        state.isSyncingDims = true;
+        document.getElementById('dimX').value = parsed.dims[0].toFixed(1);
+        document.getElementById('dimY').value = parsed.dims[1].toFixed(1);
+        document.getElementById('dimZ').value = parsed.dims[2].toFixed(1);
+        state.isSyncingDims = false;
 
-          imageUrl = publicUrlData.publicUrl;
-        }
-
-        const payload = {
-          name: document.getElementById('editName').value.trim(),
-          price: Number(document.getElementById('editPrice').value),
-          size: document.getElementById('editSize').value.trim(),
-          lead_time: document.getElementById('editLeadTime').value.trim(),
-          image_url: imageUrl
-        };
-
-        if (id) {
-          const { error } = await supabaseClient.from('products').update(payload).eq('id', id);
-          if (error) throw error;
-        } else {
-          const { error } = await supabaseClient.from('products').insert([payload]);
-          if (error) throw error;
-        }
-
-        closeModal('editorModal');
-        await loadProducts();
+        showGeometryInViewer(parsed.geometries);
+        document.getElementById('viewerOverlay').style.display = 'none';
+        document.getElementById('btnClearFile').style.display = 'inline-flex';
+        document.getElementById('modelStats').textContent = `Файл: ${file.name} · Объём: ${parsed.volumeCm3.toFixed(1)} см³`;
+        recalculate();
       } catch (err) {
-        console.error(err);
-        errEl.textContent = 'Ошибка сохранения: ' + (err.message || 'проверь настройки Supabase');
-        errEl.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Сохранить';
+        errEl.textContent = `Ошибка чтения файла: ${err.message}. Можно указать вес вручную.`;
       }
     });
 
-    window.deleteProduct = async function(id) {
-      if (!confirm('Удалить это изделие из каталога?')) return;
-      const { error } = await supabaseClient.from('products').delete().eq('id', id);
-      if (error) {
-        alert('Не удалось удалить: ' + error.message);
+    ['dimX', 'dimY', 'dimZ'].forEach((id, idx) => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (state.isSyncingDims || !state.modelBaseDims) return;
+        const val = Math.max(1, Number(document.getElementById(id).value) || 1);
+        const k = val / Math.max(0.1, state.modelBaseDims[idx]);
+        state.isSyncingDims = true;
+        document.getElementById('dimX').value = (state.modelBaseDims[0] * k).toFixed(1);
+        document.getElementById('dimY').value = (state.modelBaseDims[1] * k).toFixed(1);
+        document.getElementById('dimZ').value = (state.modelBaseDims[2] * k).toFixed(1);
+        state.isSyncingDims = false;
+        recalculate();
+      });
+    });
+
+    ['calcMaterial', 'calcInfill', 'manualWeight', 'calcQty'].forEach(id =>
+      document.getElementById(id).addEventListener('input', recalculate)
+    );
+    document.querySelectorAll('.finish-cb').forEach(cb => cb.addEventListener('change', recalculate));
+
+    function recalculate() {
+      const p = state.pricing;
+      const mat = document.getElementById('calcMaterial').value || 'PLA';
+      const infill = document.getElementById('calcInfill').value || '20';
+      const qty = Math.max(1, Number(document.getElementById('calcQty').value) || 1);
+      const manualW = Number(document.getElementById('manualWeight').value) || 0;
+
+      const dims = [
+        Number(document.getElementById('dimX').value) || 0,
+        Number(document.getElementById('dimY').value) || 0,
+        Number(document.getElementById('dimZ').value) || 0
+      ];
+      const maxD = p.maxDimsMm || [256, 256, 256];
+      const outOfBounds = dims.some((d, i) => d > 0 && d > maxD[i]);
+
+      let weightG = manualW;
+      if (!weightG && state.modelBaseVolumeCm3 > 0 && state.modelBaseDims) {
+        const scaleK = (dims[0] || state.modelBaseDims[0]) / Math.max(0.1, state.modelBaseDims[0]);
+        const volScaled = state.modelBaseVolumeCm3 * Math.pow(scaleK, 3);
+        const density = p.densities?.[mat] || 1.24;
+        const infillFactor = 0.25 + (Number(infill) / 100) * 0.75;
+        weightG = volScaled * density * infillFactor;
+      }
+
+      const finishSum = [...document.querySelectorAll('.finish-cb:checked')]
+        .reduce((acc, cb) => acc + (Number(p.finishCost?.[cb.value]) || 0), 0);
+
+      const priceEl = document.getElementById('calcResultPrice');
+      const hintEl = document.getElementById('calcResultHint');
+
+      if (outOfBounds) {
+        priceEl.textContent = 'По запросу';
+        hintEl.textContent = `Габариты превышают область печати (${maxD.join('×')} мм).`;
+        state.lastCalcQuote = null;
         return;
       }
-      await loadProducts();
-    };
 
-    document.getElementById('btnOpenSettings').addEventListener('click', () => {
-      document.getElementById('settingTgUsername').value = telegramUsername;
-      document.getElementById('settingsError').style.display = 'none';
-      openModal('settingsModal');
-    });
-
-    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const value = document.getElementById('settingTgUsername').value.replace(/^@/, '').trim();
-      const btn = document.getElementById('btnSaveSettings');
-      const errEl = document.getElementById('settingsError');
-
-      btn.disabled = true;
-      btn.textContent = 'Сохранение...';
-      errEl.style.display = 'none';
-
-      const { error } = await supabaseClient
-        .from('settings')
-        .upsert({ key: 'telegram_username', value }, { onConflict: 'key' });
-
-      btn.disabled = false;
-      btn.textContent = 'Сохранить настройки';
-
-      if (error) {
-        errEl.textContent = 'Ошибка сохранения: ' + error.message;
-        errEl.style.display = 'block';
+      if (!weightG) {
+        priceEl.textContent = '—';
+        hintEl.textContent = 'Загрузите файл или укажите вес вручную.';
+        state.lastCalcQuote = null;
         return;
       }
 
-      telegramUsername = value;
-      headerTgLink.href = buildTelegramUrl();
-      closeModal('settingsModal');
+      const ratePerG = Number(p.materials?.[mat]) || 4;
+      const infillMult = Number(p.infillMult?.[infill]) || 1;
+      const marginMult = Number(p.marginMult) || 1;
+      const setupFee = Number(p.setupFee) || 0;
+      const minOrder = Number(p.minOrder) || 0;
+
+      const unitRaw = (weightG * ratePerG * infillMult + finishSum) * marginMult;
+      const discount = qty >= 20 ? 0.85 : qty >= 10 ? 0.9 : qty >= 5 ? 0.95 : 1;
+      const total = Math.max(minOrder, Math.round((unitRaw * qty * discount + setupFee)));
+
+      priceEl.textContent = `${total.toLocaleString('ru-RU')} ₽`;
+      hintEl.textContent = `Расчётный вес: ~${weightG.toFixed(1)} г/шт · ${mat}, заполнение ${infill}%`;
+      state.lastCalcQuote = { total, weightG, mat, infill, qty, dims, color: state.selectedCalcColor, file: state.modelFileName };
+      trackEvent('calc_calculate');
+    }
+
+    document.getElementById('btnCopyCalcLink').addEventListener('click', async () => {
+      const payload = {
+        mat: document.getElementById('calcMaterial').value,
+        infill: document.getElementById('calcInfill').value,
+        color: state.selectedCalcColor,
+        dims: [document.getElementById('dimX').value, document.getElementById('dimY').value, document.getElementById('dimZ').value],
+        w: document.getElementById('manualWeight').value,
+        qty: document.getElementById('calcQty').value,
+        fin: [...document.querySelectorAll('.finish-cb:checked')].map(c => c.value)
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const url = `${location.origin}${location.pathname}#calc=${encodeURIComponent(encoded)}`;
+      await navigator.clipboard.writeText(url);
+      trackEvent('share_copy');
+      toast('Ссылка на расчёт скопирована');
     });
 
-    // Инициализация
-    (async function init() {
-      syncDimsInputsFromBase();
-      hydrateCalcControlsFromPricing();
-      await Promise.all([loadSettings(), loadProducts(), checkAuth()]);
-      recalculateQuote();
-      await trackSiteVisit();
-    })();
+    function applyCalcHashIfPresent() {
+      const m = location.hash.match(/#calc=([^&]+)/);
+      if (!m) return;
+      try {
+        const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+        if (d.mat) document.getElementById('calcMaterial').value = d.mat;
+        if (d.infill) document.getElementById('calcInfill').value = d.infill;
+        if (d.color) { state.selectedCalcColor = d.color; renderSwatches(document.getElementById('calcColors'), v => { state.selectedCalcColor = v; recalculate(); }, d.color); }
+        if (Array.isArray(d.dims)) {
+          state.isSyncingDims = true;
+          document.getElementById('dimX').value = d.dims[0] || '';
+          document.getElementById('dimY').value = d.dims[1] || '';
+          document.getElementById('dimZ').value = d.dims[2] || '';
+          state.isSyncingDims = false;
+        }
+        if (d.w) document.getElementById('manualWeight').value = d.w;
+        if (d.qty) document.getElementById('calcQty').value = d.qty;
+        if (Array.isArray(d.fin)) document.querySelectorAll('.finish-cb').forEach(cb => { cb.checked = d.fin.includes(cb.value); });
+        recalculate();
+        openModal('calcModal');
+      } catch (_) {}
+    }
+
+    document.getElementById('btnCalcOrder').addEventListener('click', () => {
+      const q = state.lastCalcQuote;
+      const msg = q
+        ? `Расчёт 3D-печати: файл ${q.file || 'вручную'}, ${q.mat}, заполнение ${q.infill}%, цвет ${q.color}, габариты ${q.dims.map(n => Number(n || 0).toFixed(0)).join('×')} мм, тираж ${q.qty} шт., ориентир ${q.total} ₽.`
+        : 'Здравствуйте! Нужен расчёт 3D-печати по запросу.';
+      window.open(`https://t.me/${CONFIG.TELEGRAM_USERNAME}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    });
+
+    document.getElementById('btnAdmin').addEventListener('click', async () => {
+      openModal('adminModal');
+      const { data: { session } } = await sb.auth.getSession();
+      toggleAdminSession(!!session);
+    });
+
+    function toggleAdminSession(loggedIn) {
+      document.getElementById('adminLoginBox').style.display = loggedIn ? 'none' : 'block';
+      document.getElementById('adminPanelBox').style.display = loggedIn ? 'block' : 'none';
+      if (loggedIn) {
+        renderAdminProducts();
+        loadAdminAnalytics();
+        fillAdminConfigs();
+      }
+    }
+
+    document.getElementById('btnAdmLogin').addEventListener('click', async () => {
+      const email = document.getElementById('admEmail').value.trim();
+      const password = document.getElementById('admPass').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      document.getElementById('admLoginErr').textContent = error ? error.message : '';
+      if (!error) toggleAdminSession(true);
+    });
+
+    document.getElementById('btnAdmLogout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      toggleAdminSession(false);
+    });
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['tabProducts', 'tabAnalytics', 'tabContent', 'tabPricing'].forEach(id => {
+          document.getElementById(id).style.display = id === btn.dataset.tab ? 'block' : 'none';
+        });
+      });
+    });
+
+    function renderAdminProducts() {
+      const body = document.getElementById('adminProductsBody');
+      body.innerHTML = '';
+      state.products.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(p.name || '')}</td>
+          <td>${escapeHtml(p.category || '')}</td>
+          <td>${p.price || 0} ₽</td>
+          <td>${p.views || 0}</td>
+          <td>${p.order_clicks || 0}</td>
+          <td>${p.is_hidden ? '<span class="badge-hidden">Скрыт</span>' : 'Активен'}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn btn-sm edit">Изм.</button>
+            <button class="btn btn-sm dup">Дубль</button>
+            <button class="btn btn-sm btn-danger del">✕</button>
+          </td>
+        `;
+        tr.querySelector('.edit').addEventListener('click', () => fillProductForm(p));
+        tr.querySelector('.dup').addEventListener('click', () => duplicateProduct(p));
+        tr.querySelector('.del').addEventListener('click', () => deleteProduct(p.id));
+        body.appendChild(tr);
+      });
+    }
+
+    function fillProductForm(p) {
+      document.getElementById('prodId').value = p.id;
+      document.getElementById('prodName').value = p.name || '';
+      document.getElementById('prodCategory').value = p.category || 'Другое';
+      document.getElementById('prodPrice').value = p.price || 0;
+      document.getElementById('prodSort').value = p.sort_order || 0;
+      document.getElementById('prodPhotos').value = getProductPhotos(p).join('\n');
+      document.getElementById('prodDesc').value = p.description || '';
+      document.getElementById('prodHidden').checked = !!p.is_hidden;
+      document.getElementById('prodFormTitle').textContent = 'Редактирование товара';
+    }
+
+    document.getElementById('btnResetProd').addEventListener('click', () => {
+      document.getElementById('prodId').value = '';
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodCategory').value = 'Декор';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodSort').value = '0';
+      document.getElementById('prodPhotos').value = '';
+      document.getElementById('prodDesc').value = '';
+      document.getElementById('prodHidden').checked = false;
+      document.getElementById('prodFormTitle').textContent = 'Новый товар';
+    });
+
+    document.getElementById('btnSaveProd').addEventListener('click', async () => {
+      const id = document.getElementById('prodId').value;
+      const gallery = document.getElementById('prodPhotos').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const payload = {
+        name: document.getElementById('prodName').value.trim(),
+        category: document.getElementById('prodCategory').value.trim() || 'Другое',
+        price: Number(document.getElementById('prodPrice').value) || 0,
+        sort_order: Number(document.getElementById('prodSort').value) || 0,
+        gallery,
+        image_url: gallery[0] || '',
+        description: document.getElementById('prodDesc').value.trim(),
+        is_hidden: document.getElementById('prodHidden').checked
+      };
+      if (!payload.name) return toast('Укажите название');
+      const res = id
+        ? await sb.from('products').update(payload).eq('id', id)
+        : await sb.from('products').insert(payload);
+      if (res.error) return toast('Ошибка сохранения');
+      toast('Сохранено');
+      await loadData();
+      renderAdminProducts();
+    });
+
+    async function duplicateProduct(p) {
+      const { error } = await sb.from('products').insert({
+        name: `${p.name} (копия)`,
+        category: p.category || 'Другое',
+        price: p.price || 0,
+        sort_order: (p.sort_order || 0) + 1,
+        gallery: getProductPhotos(p),
+        image_url: p.image_url || '',
+        description: p.description || '',
+        is_hidden: true
+      });
+      if (error) return toast('Ошибка дублирования');
+      toast('Копия создана в черновиках');
+      await loadData();
+      renderAdminProducts();
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Удалить товар?')) return;
+      const { error } = await sb.from('products').delete().eq('id', id);
+      if (error) return toast('Ошибка удаления');
+      toast('Удалено');
+      await loadData();
+      renderAdminProducts();
+    }
+
+    async function loadAdminAnalytics() {
+      const [{ data: visits }, { data: events }] = await Promise.all([
+        sb.from('daily_visits').select('*').order('visit_date', { ascending: false }).limit(30),
+        sb.from('analytics_events').select('*').order('event_date', { ascending: false }).limit(120)
+      ]);
+      const totalVisits = (visits || []).reduce((s, r) => s + Number(r.visits || 0), 0);
+      const sumEv = (t) => (events || []).filter(e => e.event_type === t).reduce((s, r) => s + Number(r.count || 0), 0);
+      const totalViews = state.products.reduce((s, p) => s + Number(p.views || 0), 0);
+
+      document.getElementById('analyticsKpis').innerHTML = `
+        <div class="kpi"><div class="val">${totalVisits}</div><div class="lbl">Визиты (30 дн.)</div></div>
+        <div class="kpi"><div class="val">${totalViews}</div><div class="lbl">Просмотры карточек</div></div>
+        <div class="kpi"><div class="val">${sumEv('calc_open')}</div><div class="lbl">Открытий калькулятора</div></div>
+        <div class="kpi"><div class="val">${sumEv('order_click')}</div><div class="lbl">Кликов «Заказать»</div></div>
+      `;
+      document.getElementById('visitsList').innerHTML = (visits || []).map(v => `<div>${v.visit_date}: <b>${v.visits}</b></div>`).join('') || 'Нет данных';
+    }
+
+    function fillAdminConfigs() {
+      document.getElementById('cfgColorsJson').value = JSON.stringify(state.colors, null, 2);
+      document.getElementById('cfgReviewsJson').value = JSON.stringify(state.reviews, null, 2);
+      document.getElementById('cfgInfoJson').value = JSON.stringify(state.info, null, 2);
+      document.getElementById('cfgPricingJson').value = JSON.stringify(state.pricing, null, 2);
+    }
+
+    async function saveSettingKey(key, value) {
+      const { error } = await sb.from('settings').upsert({ key, value }, { onConflict: 'key' });
+      if (error) return toast(`Ошибка: ${key}`);
+      toast(`Сохранено: ${key}`);
+      await loadData();
+    }
+
+    document.getElementById('btnSaveContentCfg').addEventListener('click', async () => {
+      try {
+        const c = JSON.parse(document.getElementById('cfgColorsJson').value);
+        const r = JSON.parse(document.getElementById('cfgReviewsJson').value);
+        const info = JSON.parse(document.getElementById('cfgInfoJson').value);
+        await Promise.all([
+          saveSettingKey('colors_json', c),
+          saveSettingKey('reviews_json', r),
+          saveSettingKey('info_blocks_json', info)
+        ]);
+      } catch { toast('Проверьте синтаксис JSON'); }
+    });
+
+    document.getElementById('btnSavePricingCfg').addEventListener('click', async () => {
+      try {
+        const pricing = JSON.parse(document.getElementById('cfgPricingJson').value);
+        await saveSettingKey('calc_pricing_json', pricing);
+      } catch { toast('Проверьте синтаксис JSON'); }
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ products: state.products, settings: state.settings }, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `backup_3d_catalog_${new Date().toISOString().slice(0, 10)}.json`);
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const rows = [['id', 'name', 'category', 'price', 'views', 'order_clicks', 'is_hidden']];
+      state.products.forEach(p => rows.push([p.id, p.name, p.category, p.price, p.views, p.order_clicks, p.is_hidden]));
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `products_${new Date().toISOString().slice(0, 10)}.csv`);
+    });
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    document.getElementById('searchInput').addEventListener('input', e => { state.searchQuery = e.target.value; renderCatalog(); });
+    document.getElementById('sortSelect').addEventListener('change', e => { state.sortBy = e.target.value; renderCatalog(); });
+
+    loadData();
   </script>
 </body>
 </html>
