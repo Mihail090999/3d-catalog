@@ -302,12 +302,9 @@
               <select class="select" id="calcMaterial"></select>
             </div>
             <div class="field">
-              <label for="calcInfill">Заполнение</label>
-              <select class="select" id="calcInfill">
-                <option value="20">20%</option>
-                <option value="50">50%</option>
-                <option value="100">100%</option>
-              </select>
+              <label for="calcInfill">Заполнение, %</label>
+              <input class="input" id="calcInfill" list="calcInfillPresets" type="number" min="0" max="100" step="1" value="20" />
+              <datalist id="calcInfillPresets"></datalist>
             </div>
           </div>
 
@@ -435,7 +432,7 @@
           </div>
         </div>
 
-        <!-- Цвета (форма) -->
+        <!-- Цвета -->
         <div id="tabColors" style="display:none;">
           <div class="panel">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
@@ -449,7 +446,7 @@
           </div>
         </div>
 
-        <!-- Отзывы, доставка и FAQ (форма) -->
+        <!-- Отзывы, доставка и FAQ -->
         <div id="tabContent" style="display:none;">
           <div class="panel" style="margin-bottom:14px;">
             <strong>Доставка и оплата</strong>
@@ -478,7 +475,7 @@
           <button class="btn btn-primary btn-sm" id="btnSaveContentForm">Сохранить контент</button>
         </div>
 
-        <!-- Тарифы калькулятора (форма) -->
+        <!-- Тарифы калькулятора -->
         <div id="tabPricing" style="display:none;">
           <div class="panel" style="margin-bottom:14px;">
             <strong>Общие параметры и лимиты области печати</strong>
@@ -498,12 +495,11 @@
           </div>
 
           <div class="panel" style="margin-bottom:14px;">
-            <strong>Заполнение и дополнительные работы</strong>
-            <div class="form-row" style="margin-top:10px;">
-              <div class="field"><label>Заполнение 20% (множитель)</label><input class="input" id="cfgInfill20" type="number" step="0.05" /></div>
-              <div class="field"><label>Заполнение 50% (множитель)</label><input class="input" id="cfgInfill50" type="number" step="0.05" /></div>
-              <div class="field"><label>Заполнение 100% (множитель)</label><input class="input" id="cfgInfill100" type="number" step="0.05" /></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <strong>Заполнение и дополнительные работы</strong>
+              <button class="btn btn-sm" id="btnAddInfill">+ Добавить заполнение</button>
             </div>
+            <div id="infillEditorList" style="margin-bottom:12px;"></div>
             <div class="form-row">
               <div class="field"><label>Шлифовка, ₽</label><input class="input" id="cfgFinSanding" type="number" step="10" /></div>
               <div class="field"><label>Покраска, ₽</label><input class="input" id="cfgFinPainting" type="number" step="10" /></div>
@@ -535,6 +531,12 @@
       materials: { PLA: 3.5, PETG: 4.2, ABS: 4.5, TPU: 5.8, RESIN: 9.0 },
       enabledMaterials: { PLA: true, PETG: true, ABS: true, TPU: true, RESIN: true },
       densities: { PLA: 1.24, PETG: 1.27, ABS: 1.04, TPU: 1.21, RESIN: 1.15 },
+      infillLevels: [
+        { pct: 15, mult: 0.9 },
+        { pct: 20, mult: 1.0 },
+        { pct: 50, mult: 1.25 },
+        { pct: 100, mult: 1.55 }
+      ],
       infillMult: { '20': 1.0, '50': 1.25, '100': 1.55 },
       finishCost: { sanding: 350, painting: 900, inserts: 250 },
       setupFee: 150,
@@ -622,6 +624,17 @@
       try { return JSON.parse(val); } catch { return fallback; }
     }
 
+    function normalizeInfillLevels(pricingRaw) {
+      if (Array.isArray(pricingRaw?.infillLevels) && pricingRaw.infillLevels.length) {
+        return pricingRaw.infillLevels
+          .map(x => ({ pct: Number(x.pct) || 0, mult: Number(x.mult) || 1 }))
+          .sort((a, b) => a.pct - b.pct);
+      }
+      const map = pricingRaw?.infillMult || DEFAULT_PRICING.infillMult;
+      const levels = Object.entries(map).map(([pct, mult]) => ({ pct: Number(pct) || 20, mult: Number(mult) || 1 }));
+      return levels.length ? levels.sort((a, b) => a.pct - b.pct) : structuredClone(DEFAULT_PRICING.infillLevels);
+    }
+
     async function loadData() {
       const [{ data: prods, error: pErr }, { data: sets, error: sErr }] = await Promise.all([
         sb.from('products').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
@@ -644,16 +657,21 @@
 
     function parseSettings() {
       const pricingRaw = safeJson(state.settings.calc_pricing_json, {});
+      const infillLevels = normalizeInfillLevels(pricingRaw);
+      const infillMult = Object.fromEntries(infillLevels.map(l => [String(l.pct), l.mult]));
+
       state.pricing = {
         ...structuredClone(DEFAULT_PRICING),
         ...pricingRaw,
         materials: { ...DEFAULT_PRICING.materials, ...(pricingRaw.materials || {}) },
         enabledMaterials: { ...DEFAULT_PRICING.enabledMaterials, ...(pricingRaw.enabledMaterials || {}) },
         densities: { ...DEFAULT_PRICING.densities, ...(pricingRaw.densities || {}) },
-        infillMult: { ...DEFAULT_PRICING.infillMult, ...(pricingRaw.infillMult || {}) },
+        infillLevels,
+        infillMult,
         finishCost: { ...DEFAULT_PRICING.finishCost, ...(pricingRaw.finishCost || {}) },
         maxDimsMm: Array.isArray(pricingRaw.maxDimsMm) ? pricingRaw.maxDimsMm : DEFAULT_PRICING.maxDimsMm
       };
+
       const colorsRaw = safeJson(state.settings.colors_json, DEFAULT_COLORS);
       if (Array.isArray(colorsRaw) && colorsRaw.length) state.colors = colorsRaw;
 
@@ -1017,6 +1035,26 @@
       return [v[0]*m[0]+v[1]*m[3]+v[2]*m[6]+m[9], v[0]*m[1]+v[1]*m[4]+v[2]*m[7]+m[10], v[0]*m[2]+v[1]*m[5]+v[2]*m[8]+m[11]];
     }
 
+    function getInfillMultiplier(pct) {
+      const levels = state.pricing.infillLevels || DEFAULT_PRICING.infillLevels;
+      if (!levels.length) return 1.0;
+      const exact = levels.find(l => Number(l.pct) === Number(pct));
+      if (exact) return Number(exact.mult) || 1.0;
+
+      const sorted = [...levels].sort((a, b) => a.pct - b.pct);
+      if (pct <= sorted[0].pct) return Number(sorted[0].mult) || 1.0;
+      if (pct >= sorted[sorted.length - 1].pct) return Number(sorted[sorted.length - 1].mult) || 1.0;
+
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        if (pct >= a.pct && pct <= b.pct) {
+          const t = (pct - a.pct) / Math.max(1, b.pct - a.pct);
+          return Number(a.mult) + (Number(b.mult) - Number(a.mult)) * t;
+        }
+      }
+      return 1.0;
+    }
+
     function hydrateCalcOptions() {
       const sel = document.getElementById('calcMaterial');
       sel.innerHTML = '';
@@ -1026,6 +1064,14 @@
         opt.value = mat; opt.textContent = mat;
         sel.appendChild(opt);
       });
+
+      const dl = document.getElementById('calcInfillPresets');
+      const levels = state.pricing.infillLevels || DEFAULT_PRICING.infillLevels;
+      dl.innerHTML = levels.map(l => `<option value="${l.pct}">${l.pct}%</option>`).join('');
+
+      const infillInput = document.getElementById('calcInfill');
+      if (!infillInput.value && levels.length) infillInput.value = levels[0].pct;
+
       const firstColor = (state.colors.find(c => c.enabled !== false) || {}).name || 'Чёрный матовый';
       state.selectedCalcColor = firstColor;
       renderSwatches(document.getElementById('calcColors'), v => { state.selectedCalcColor = v; recalculate(); }, firstColor);
@@ -1092,7 +1138,7 @@
     function recalculate() {
       const p = state.pricing;
       const mat = document.getElementById('calcMaterial').value || 'PLA';
-      const infill = document.getElementById('calcInfill').value || '20';
+      const infillPct = Math.min(100, Math.max(0, Number(document.getElementById('calcInfill').value) || 20));
       const qty = Math.max(1, Number(document.getElementById('calcQty').value) || 1);
       const manualW = Number(document.getElementById('manualWeight').value) || 0;
       const dims = [Number(document.getElementById('dimX').value) || 0, Number(document.getElementById('dimY').value) || 0, Number(document.getElementById('dimZ').value) || 0];
@@ -1111,19 +1157,20 @@
         const scaleK = (dims[0] || state.modelBaseDims[0]) / Math.max(0.1, state.modelBaseDims[0]);
         const volScaled = state.modelBaseVolumeCm3 * Math.pow(scaleK, 3);
         const density = p.densities?.[mat] || 1.24;
-        weightG = volScaled * density * (0.25 + (Number(infill) / 100) * 0.75);
+        weightG = volScaled * density * (0.25 + (infillPct / 100) * 0.75);
       }
 
       if (!weightG) { priceEl.textContent = '—'; hintEl.textContent = 'Загрузите файл или укажите вес вручную.'; state.lastCalcQuote = null; return; }
 
       const finishSum = [...document.querySelectorAll('.finish-cb:checked')].reduce((acc, cb) => acc + (Number(p.finishCost?.[cb.value]) || 0), 0);
-      const unitRaw = (weightG * (Number(p.materials?.[mat]) || 4) * (Number(p.infillMult?.[infill]) || 1) + finishSum) * (Number(p.marginMult) || 1);
+      const infillMult = getInfillMultiplier(infillPct);
+      const unitRaw = (weightG * (Number(p.materials?.[mat]) || 4) * infillMult + finishSum) * (Number(p.marginMult) || 1);
       const discount = qty >= 20 ? 0.85 : qty >= 10 ? 0.9 : qty >= 5 ? 0.95 : 1;
       const total = Math.max(Number(p.minOrder) || 0, Math.round(unitRaw * qty * discount + (Number(p.setupFee) || 0)));
 
       priceEl.textContent = `${total.toLocaleString('ru-RU')} ₽`;
-      hintEl.textContent = `Расчётный вес: ~${weightG.toFixed(1)} г/шт · ${mat}, заполнение ${infill}%`;
-      state.lastCalcQuote = { total, weightG, mat, infill, qty, dims, color: state.selectedCalcColor, file: state.modelFileName };
+      hintEl.textContent = `Расчётный вес: ~${weightG.toFixed(1)} г/шт · ${mat}, заполнение ${infillPct}%`;
+      state.lastCalcQuote = { total, weightG, mat, infill: infillPct, qty, dims, color: state.selectedCalcColor, file: state.modelFileName };
       trackEvent('calc_calculate');
     }
 
@@ -1149,7 +1196,7 @@
       try {
         const d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
         if (d.mat) document.getElementById('calcMaterial').value = d.mat;
-        if (d.infill) document.getElementById('calcInfill').value = d.infill;
+        if (d.infill !== undefined) document.getElementById('calcInfill').value = d.infill;
         if (d.color) { state.selectedCalcColor = d.color; renderSwatches(document.getElementById('calcColors'), v => { state.selectedCalcColor = v; recalculate(); }, d.color); }
         if (Array.isArray(d.dims)) {
           state.isSyncingDims = true;
@@ -1372,7 +1419,7 @@
       });
     }
 
-    // Редактор цветов (форма)
+    // Редактор цветов
     let draftColors = [];
     function renderColorsEditor() {
       draftColors = structuredClone(state.colors);
@@ -1401,7 +1448,7 @@
     document.getElementById('btnAddColor').addEventListener('click', () => { draftColors.push({ name: 'Новый цвет', hex: '#0071e3', enabled: true }); drawColorsEditor(); });
     document.getElementById('btnSaveColors').addEventListener('click', async () => { await saveSettingKey('colors_json', draftColors); });
 
-    // Редактор отзывов, доставки и FAQ (форма)
+    // Редактор отзывов, доставки и FAQ
     let draftReviews = [], draftFaq = [];
     function renderContentEditors() {
       document.getElementById('infoDelivery').value = state.info.delivery || '';
@@ -1466,7 +1513,8 @@
       await Promise.all([saveSettingKey('reviews_json', draftReviews), saveSettingKey('info_blocks_json', infoPayload)]);
     });
 
-    // Редактор тарифов (форма)
+    // Редактор тарифов + пользовательские заполнения
+    let draftInfills = [];
     function renderPricingEditor() {
       const p = state.pricing;
       document.getElementById('cfgSetupFee').value = p.setupFee ?? 150;
@@ -1475,10 +1523,6 @@
       document.getElementById('cfgMaxX').value = p.maxDimsMm?.[0] ?? 256;
       document.getElementById('cfgMaxY').value = p.maxDimsMm?.[1] ?? 256;
       document.getElementById('cfgMaxZ').value = p.maxDimsMm?.[2] ?? 256;
-
-      document.getElementById('cfgInfill20').value = p.infillMult?.['20'] ?? 1.0;
-      document.getElementById('cfgInfill50').value = p.infillMult?.['50'] ?? 1.25;
-      document.getElementById('cfgInfill100').value = p.infillMult?.['100'] ?? 1.55;
 
       document.getElementById('cfgFinSanding').value = p.finishCost?.sanding ?? 350;
       document.getElementById('cfgFinPainting').value = p.finishCost?.painting ?? 900;
@@ -1499,7 +1543,34 @@
         `;
         wrap.appendChild(row);
       });
+
+      draftInfills = structuredClone(p.infillLevels || DEFAULT_PRICING.infillLevels);
+      drawInfillEditor();
     }
+
+    function drawInfillEditor() {
+      const wrap = document.getElementById('infillEditorList');
+      wrap.innerHTML = '';
+      draftInfills.forEach((lvl, i) => {
+        const row = document.createElement('div');
+        row.className = 'form-row';
+        row.style.alignItems = 'end';
+        row.innerHTML = `
+          <div class="field"><label>Заполнение, %</label><input class="input inf-pct" type="number" min="0" max="100" step="1" value="${lvl.pct}" /></div>
+          <div class="field"><label>Множитель</label><input class="input inf-mult" type="number" min="0.1" step="0.05" value="${lvl.mult}" /></div>
+          <div style="padding-bottom:2px;"><button type="button" class="btn btn-sm btn-danger">Удалить</button></div>
+        `;
+        row.querySelector('.inf-pct').addEventListener('input', e => { draftInfills[i].pct = Number(e.target.value) || 0; });
+        row.querySelector('.inf-mult').addEventListener('input', e => { draftInfills[i].mult = Number(e.target.value) || 1; });
+        row.querySelector('button').addEventListener('click', () => { draftInfills.splice(i, 1); drawInfillEditor(); });
+        wrap.appendChild(row);
+      });
+    }
+
+    document.getElementById('btnAddInfill').addEventListener('click', () => {
+      draftInfills.push({ pct: 30, mult: 1.12 });
+      drawInfillEditor();
+    });
 
     document.getElementById('btnSavePricingForm').addEventListener('click', async () => {
       const materials = {}, enabledMaterials = {}, densities = {};
@@ -1509,13 +1580,15 @@
         enabledMaterials[mat] = document.querySelector(`.mat-en[data-mat="${mat}"]`)?.checked ?? true;
         densities[mat] = Number(document.querySelector(`.mat-dens[data-mat="${mat}"]`)?.value) || 1.24;
       });
+
+      const infillLevels = (draftInfills.length ? draftInfills : DEFAULT_PRICING.infillLevels)
+        .map(x => ({ pct: Math.min(100, Math.max(0, Number(x.pct) || 0)), mult: Math.max(0.1, Number(x.mult) || 1) }))
+        .sort((a, b) => a.pct - b.pct);
+      const infillMult = Object.fromEntries(infillLevels.map(l => [String(l.pct), l.mult]));
+
       const payload = {
         materials, enabledMaterials, densities,
-        infillMult: {
-          '20': Number(document.getElementById('cfgInfill20').value) || 1.0,
-          '50': Number(document.getElementById('cfgInfill50').value) || 1.25,
-          '100': Number(document.getElementById('cfgInfill100').value) || 1.55
-        },
+        infillLevels, infillMult,
         finishCost: {
           sanding: Number(document.getElementById('cfgFinSanding').value) || 0,
           painting: Number(document.getElementById('cfgFinPainting').value) || 0,
