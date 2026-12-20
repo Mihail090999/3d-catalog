@@ -15,6 +15,8 @@
       --accent: #0071e3;
       --accent-hover: #0077ed;
       --danger: #ff3b30;
+      --warning-bg: #fff8e6;
+      --warning-text: #8a5a00;
       --border: #d2d2d7;
       --radius-lg: 20px;
       --radius-md: 14px;
@@ -84,6 +86,7 @@
     .nav-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
     }
 
@@ -170,8 +173,8 @@
     .hero p {
       font-size: clamp(16px, 2vw, 19px);
       color: var(--text-secondary);
-      max-width: 560px;
-      margin: 0 auto;
+      max-width: 600px;
+      margin: 0 auto 20px;
     }
 
     /* Панель управления (видна только админу) */
@@ -461,7 +464,7 @@
       color: var(--text-primary);
     }
 
-    /* Формы (Админка, Вход, Настройки) */
+    /* Формы (Админка, Вход, Настройки, Калькулятор) */
     .form-modal-body {
       padding: 28px 24px 24px;
     }
@@ -511,6 +514,12 @@
       gap: 12px;
     }
 
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
     .image-preview {
       width: 100%;
       max-height: 180px;
@@ -526,6 +535,78 @@
       font-size: 13px;
       margin-bottom: 12px;
       display: none;
+    }
+
+    .calc-warning {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .calc-summary {
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .calc-summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .calc-summary-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding-top: 8px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      margin-top: 6px;
+    }
+
+    .calc-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
     }
 
     /* Футер */
@@ -574,6 +655,7 @@
       }
 
       .form-row,
+      .form-row-3,
       .spec-list {
         grid-template-columns: 1fr;
       }
@@ -594,6 +676,7 @@
         <span>3D Studio</span>
       </a>
       <div class="nav-actions">
+        <button class="btn btn-primary btn-sm" id="btnOpenCalc">Рассчитать стоимость</button>
         <a id="headerTgLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
           Написать в Telegram
         </a>
@@ -604,7 +687,8 @@
   <main>
     <section class="hero">
       <h1>Каталог 3D-печати</h1>
-      <p>Готовые изделия с точными размерами, ценами и сроками изготовления. Для заказа нажмите на карточку.</p>
+      <p>Готовые изделия с точными размерами, ценами и сроками изготовления. Не нашли нужную модель — рассчитайте печать по своему STL или весу.</p>
+      <button class="btn btn-secondary" id="btnHeroCalc">Рассчитать свой заказ</button>
     </section>
 
     <!-- Панель администратора (появляется после входа) -->
@@ -616,6 +700,7 @@
       </div>
       <div class="admin-bar-buttons">
         <button class="btn btn-primary btn-sm" id="btnAddProduct">+ Добавить изделие</button>
+        <button class="btn btn-secondary btn-sm" id="btnOpenPricing">Тарифы калькулятора</button>
         <button class="btn btn-secondary btn-sm" id="btnOpenSettings">Настройки Telegram</button>
         <button class="btn btn-danger btn-sm" id="btnLogout">Выйти</button>
       </div>
@@ -633,6 +718,139 @@
       <button class="admin-trigger" id="btnOpenLogin">🔒 Вход для владельца</button>
     </div>
   </footer>
+
+  <!-- Модальное окно калькулятора стоимости -->
+  <div class="modal-overlay" id="calcModal">
+    <div class="modal">
+      <button class="modal-close" data-close="calcModal">&times;</button>
+      <div class="form-modal-body">
+        <h2>Калькулятор стоимости</h2>
+
+        <div class="segmented" role="tablist">
+          <button type="button" id="modeStlBtn" class="active">Загрузить STL</button>
+          <button type="button" id="modeManualBtn">Ввести вес вручную</button>
+        </div>
+
+        <div id="calcStlBlock" class="form-group">
+          <label for="calcStlFile">Файл модели (.stl, до 50 МБ)</label>
+          <input type="file" id="calcStlFile" class="form-control" accept=".stl,model/stl,application/octet-stream" />
+          <div class="calc-note" id="stlMeta">Объём и габариты определятся автоматически в браузере.</div>
+        </div>
+
+        <div id="calcManualBlock" class="form-group" style="display:none;">
+          <label for="calcManualWeight">Примерный вес одной детали (граммы)</label>
+          <input type="number" id="calcManualWeight" class="form-control" min="1" max="50000" step="1" value="80" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="calcMaterial">Материал</label>
+            <select id="calcMaterial" class="form-control">
+              <option value="PLA">PLA</option>
+              <option value="PETG">PETG</option>
+              <option value="ABS">ABS</option>
+              <option value="TPU">TPU (гибкий)</option>
+              <option value="RESIN">Фотополимерная смола</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="calcInfill">Заполнение / качество</label>
+            <select id="calcInfill" class="form-control">
+              <option value="20">20% (стандарт)</option>
+              <option value="50">50% (усиленное)</option>
+              <option value="100">100% (монолит)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="calcFinish">Постобработка</label>
+            <select id="calcFinish" class="form-control">
+              <option value="none">Без обработки</option>
+              <option value="sanding">Шлифовка</option>
+              <option value="painting">Покраска</option>
+              <option value="inserts">Резьбовые втулки</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="calcQty">Тираж (шт.)</label>
+            <input type="number" id="calcQty" class="form-control" min="1" max="10000" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="calc-warning" id="calcWarning"></div>
+
+        <div class="calc-summary">
+          <div class="calc-summary-row">
+            <span>Расчётный вес 1 шт.:</span>
+            <strong id="calcWeightOut">80 г</strong>
+          </div>
+          <div class="calc-summary-row">
+            <span>Ориентировочный срок:</span>
+            <strong id="calcLeadOut">1–2 дня</strong>
+          </div>
+          <div class="calc-summary-total">
+            <span>Итого:</span>
+            <span id="calcTotalOut">500 ₽</span>
+          </div>
+          <div class="calc-note">Ориентировочный расчёт. Точная цена и сроки подтверждаются после проверки модели.</div>
+        </div>
+
+        <a id="calcOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+          Отправить расчёт в Telegram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек тарифов калькулятора (админка) -->
+  <div class="modal-overlay" id="pricingModal">
+    <div class="modal">
+      <button class="modal-close" data-close="pricingModal">&times;</button>
+      <div class="form-modal-body">
+        <h2>Тарифы калькулятора</h2>
+        <form id="pricingForm">
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="pricePLA">PLA (₽/г)</label>
+              <input type="number" id="pricePLA" class="form-control" step="0.1" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="pricePETG">PETG (₽/г)</label>
+              <input type="number" id="pricePETG" class="form-control" step="0.1" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="priceABS">ABS (₽/г)</label>
+              <input type="number" id="priceABS" class="form-control" step="0.1" min="0" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="priceTPU">TPU (₽/г)</label>
+              <input type="number" id="priceTPU" class="form-control" step="0.1" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="priceRESIN">Смола (₽/г)</label>
+              <input type="number" id="priceRESIN" class="form-control" step="0.1" min="0" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="priceSetup">Базовая настройка (₽)</label>
+              <input type="number" id="priceSetup" class="form-control" step="10" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="priceMinOrder">Минимальный заказ (₽)</label>
+              <input type="number" id="priceMinOrder" class="form-control" step="10" min="0" required />
+            </div>
+          </div>
+          <div class="form-error" id="pricingError"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btnSavePricing">Сохранить тарифы</button>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- Модальное окно просмотра товара -->
   <div class="modal-overlay" id="productModal">
@@ -753,9 +971,32 @@
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const DEFAULT_PRICING = {
+      materials: { PLA: 3.5, PETG: 4.2, ABS: 4.5, TPU: 5.8, RESIN: 9.0 },
+      densities: { PLA: 1.24, PETG: 1.27, ABS: 1.04, TPU: 1.21, RESIN: 1.15 },
+      infillMult: { '20': 1.0, '50': 1.25, '100': 1.55 },
+      finishCost: { none: 0, sanding: 350, painting: 900, inserts: 250 },
+      setupFee: 150,
+      minOrder: 500,
+      maxDimsMm: [256, 256, 256]
+    };
+
+    const FINISH_LABELS = {
+      none: 'Без обработки',
+      sanding: 'Шлифовка',
+      painting: 'Покраска',
+      inserts: 'Резьбовые втулки'
+    };
+
     let products = [];
-    let telegramUsername = 'telegram'; // Значение по умолчанию, перезапишется из базы
+    let telegramUsername = 'telegram';
     let siteVisits = 0;
+    let pricing = structuredClone(DEFAULT_PRICING);
+
+    // Состояние калькулятора
+    let calcMode = 'stl';
+    let stlData = null; // { name, volumeCm3, dimsMm: [x, y, z], outOfBounds }
+    let calcErrorReason = '';
 
     // Элементы DOM
     const catalogGrid = document.getElementById('catalogGrid');
@@ -764,7 +1005,6 @@
     const adminVisitsBadge = document.getElementById('adminVisitsBadge');
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    // Управление модальными окнами
     function openModal(id) {
       document.getElementById(id).classList.add('open');
       document.body.style.overflow = 'hidden';
@@ -785,17 +1025,13 @@
       });
     });
 
-    // Форматирование цены
     function formatPrice(value) {
-      return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+      return new Intl.NumberFormat('ru-RU').format(Math.round(value)) + ' ₽';
     }
 
-    // Генерация ссылки на Telegram с готовым текстом
     function buildTelegramUrl(product = null) {
       const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
-      if (!product) {
-        return `https://t.me/${cleanUser}`;
-      }
+      if (!product) return `https://t.me/${cleanUser}`;
       const text = encodeURIComponent(
         `Здравствуйте! Хочу заказать: "${product.name}" (${formatPrice(product.price)}, размер: ${product.size}).`
       );
@@ -806,29 +1042,45 @@
       adminVisitsBadge.textContent = `Визитов: ${siteVisits}`;
     }
 
-    // Загрузка настроек (Telegram и счётчик визитов)
+    function mergePricing(rawJson) {
+      try {
+        const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        if (!parsed || typeof parsed !== 'object') return;
+        pricing = {
+          materials: { ...DEFAULT_PRICING.materials, ...(parsed.materials || {}) },
+          densities: { ...DEFAULT_PRICING.densities, ...(parsed.densities || {}) },
+          infillMult: { ...DEFAULT_PRICING.infillMult, ...(parsed.infillMult || {}) },
+          finishCost: { ...DEFAULT_PRICING.finishCost, ...(parsed.finishCost || {}) },
+          setupFee: Number.isFinite(Number(parsed.setupFee)) ? Number(parsed.setupFee) : DEFAULT_PRICING.setupFee,
+          minOrder: Number.isFinite(Number(parsed.minOrder)) ? Number(parsed.minOrder) : DEFAULT_PRICING.minOrder,
+          maxDimsMm: Array.isArray(parsed.maxDimsMm) && parsed.maxDimsMm.length === 3
+            ? parsed.maxDimsMm.map(n => Number(n) || 256)
+            : DEFAULT_PRICING.maxDimsMm
+        };
+      } catch (err) {
+        console.warn('Не удалось распарсить calc_pricing_json, используем дефолты:', err);
+      }
+    }
+
     async function loadSettings() {
       const { data, error } = await supabaseClient
         .from('settings')
         .select('key, value')
-        .in('key', ['telegram_username', 'site_visits']);
+        .in('key', ['telegram_username', 'site_visits', 'calc_pricing_json']);
 
       if (!error && Array.isArray(data)) {
         const tgRow = data.find(row => row.key === 'telegram_username');
         const visitsRow = data.find(row => row.key === 'site_visits');
+        const pricingRow = data.find(row => row.key === 'calc_pricing_json');
 
-        if (tgRow && tgRow.value) {
-          telegramUsername = tgRow.value;
-        }
-        if (visitsRow && visitsRow.value) {
-          siteVisits = Number.parseInt(visitsRow.value, 10) || 0;
-        }
+        if (tgRow && tgRow.value) telegramUsername = tgRow.value;
+        if (visitsRow && visitsRow.value) siteVisits = Number.parseInt(visitsRow.value, 10) || 0;
+        if (pricingRow && pricingRow.value) mergePricing(pricingRow.value);
       }
       headerTgLink.href = buildTelegramUrl();
       renderVisitsBadge();
     }
 
-    // Учёт 1 визита за сессию браузера
     async function trackSiteVisit() {
       const sessionKey = '3d_studio_visit_tracked';
       if (sessionStorage.getItem(sessionKey)) return;
@@ -843,7 +1095,6 @@
       }
     }
 
-    // Загрузка товаров
     async function loadProducts() {
       const { data, error } = await supabaseClient
         .from('products')
@@ -860,7 +1111,6 @@
       renderProducts();
     }
 
-    // Отрисовка сетки товаров
     function renderProducts() {
       if (products.length === 0) {
         catalogGrid.innerHTML = `<div class="state-message">В каталоге пока нет изделий.</div>`;
@@ -901,7 +1151,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Открытие карточки товара + учёт просмотра
+    // Открытие карточки товара + учёт просмотра для всех посетителей
     window.openProductModal = async function(id) {
       const product = products.find(p => p.id === id);
       if (!product) return;
@@ -916,19 +1166,291 @@
 
       openModal('productModal');
 
+      const viewedKey = `3d_studio_viewed_${id}`;
+      if (sessionStorage.getItem(viewedKey)) return;
+      sessionStorage.setItem(viewedKey, '1');
+
       const { error } = await supabaseClient.rpc('increment_product_view', { product_id: id });
       if (!error) {
         product.views = (product.views || 0) + 1;
         const viewsEl = document.getElementById(`views-${id}`);
-        if (viewsEl) {
-          viewsEl.textContent = `👁 ${product.views}`;
-        }
+        if (viewsEl) viewsEl.textContent = `👁 ${product.views}`;
       } else {
-        console.error('Ошибка учёта просмотра:', error);
+        console.error('Ошибка RPC increment_product_view (проверь SQL в Supabase):', error);
       }
     };
 
-    // Проверка авторизации
+    // ==================== ПАРСЕР STL И КАЛЬКУЛЯТОР ====================
+    function parseStlBuffer(buffer) {
+      const view = new DataView(buffer);
+      let isAscii = false;
+
+      if (buffer.byteLength > 84) {
+        const triCount = view.getUint32(80, true);
+        const expectedSize = 84 + triCount * 50;
+        if (expectedSize !== buffer.byteLength) {
+          const headerText = new TextDecoder('utf-8').decode(buffer.slice(0, 256));
+          if (/solid\s/i.test(headerText) && /facet\s+normal/i.test(headerText)) {
+            isAscii = true;
+          }
+        }
+      } else {
+        isAscii = true;
+      }
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+      let signedVolume = 0;
+      let triProcessed = 0;
+
+      const addTriangle = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+        const v321 = cx * by * az;
+        const v231 = bx * cy * az;
+        const v312 = cx * ay * bz;
+        const v132 = ax * cy * bz;
+        const v213 = bx * ay * cz;
+        const v123 = ax * by * cz;
+        signedVolume += (1.0 / 6.0) * (-v321 + v231 + v312 - v132 - v213 + v123);
+
+        for (const [x, y, z] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz]]) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (z < minZ) minZ = z;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+          if (z > maxZ) maxZ = z;
+        }
+        triProcessed += 1;
+      };
+
+      if (!isAscii) {
+        const triCount = view.getUint32(80, true);
+        if (triCount === 0 || 84 + triCount * 50 > buffer.byteLength) {
+          throw new Error('Повреждён бинарный STL-файл');
+        }
+        let offset = 84;
+        for (let i = 0; i < triCount; i++) {
+          const ax = view.getFloat32(offset + 12, true);
+          const ay = view.getFloat32(offset + 16, true);
+          const az = view.getFloat32(offset + 20, true);
+          const bx = view.getFloat32(offset + 24, true);
+          const by = view.getFloat32(offset + 28, true);
+          const bz = view.getFloat32(offset + 32, true);
+          const cx = view.getFloat32(offset + 36, true);
+          const cy = view.getFloat32(offset + 40, true);
+          const cz = view.getFloat32(offset + 44, true);
+          addTriangle(ax, ay, az, bx, by, bz, cx, cy, cz);
+          offset += 50;
+        }
+      } else {
+        const text = new TextDecoder('utf-8').decode(buffer);
+        const vertexRegex = /vertex\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)\s+([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)/g;
+        const coords = [];
+        let match;
+        while ((match = vertexRegex.exec(text)) !== null) {
+          coords.push(Number(match[1]), Number(match[2]), Number(match[3]));
+          if (coords.length === 9) {
+            addTriangle(...coords);
+            coords.length = 0;
+          }
+        }
+        if (triProcessed === 0) throw new Error('Не удалось прочитать треугольники в STL');
+      }
+
+      const volumeCm3 = Math.max(0.1, Math.abs(signedVolume) / 1000);
+      const dimsMm = [
+        Math.round((maxX - minX) * 10) / 10,
+        Math.round((maxY - minY) * 10) / 10,
+        Math.round((maxZ - minZ) * 10) / 10
+      ];
+
+      const [maxXLim, maxYLim, maxZLim] = pricing.maxDimsMm || [256, 256, 256];
+      const outOfBounds = dimsMm[0] > maxXLim || dimsMm[1] > maxYLim || dimsMm[2] > maxZLim;
+
+      return { volumeCm3, dimsMm, outOfBounds };
+    }
+
+    function recalculateQuote() {
+      const material = document.getElementById('calcMaterial').value;
+      const infill = document.getElementById('calcInfill').value;
+      const finish = document.getElementById('calcFinish').value;
+      const qtyRaw = Number.parseInt(document.getElementById('calcQty').value, 10);
+      const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(qtyRaw, 10000) : 1;
+
+      const pricePerG = Number(pricing.materials[material] ?? 3.5);
+      const density = Number(pricing.densities[material] ?? 1.24);
+      const infillMult = Number(pricing.infillMult[infill] ?? 1.0);
+      const finishCost = Number(pricing.finishCost[finish] ?? 0);
+      const setupFee = Number(pricing.setupFee ?? 150);
+      const minOrder = Number(pricing.minOrder ?? 500);
+
+      let weightG = 0;
+      let dimsText = 'не указаны';
+      let isRequestOnly = false;
+      let warningMsg = '';
+
+      if (calcMode === 'stl') {
+        if (calcErrorReason) {
+          isRequestOnly = true;
+          warningMsg = calcErrorReason;
+        } else if (stlData) {
+          weightG = Math.max(1, Math.round(stlData.volumeCm3 * density * (0.35 + 0.65 * (Number(infill) / 100))));
+          dimsText = `${stlData.dimsMm[0]} × ${stlData.dimsMm[1]} × ${stlData.dimsMm[2]} мм`;
+          if (stlData.outOfBounds) {
+            isRequestOnly = true;
+            const [lx, ly, lz] = pricing.maxDimsMm;
+            warningMsg = `Габариты (${dimsText}) превышают стандартную область печати (${lx} × ${ly} × ${lz} мм). Нужен расчёт по запросу.`;
+          }
+        } else {
+          weightG = 80;
+          warningMsg = 'STL ещё не загружен — показан примерный расчёт для 80 г.';
+        }
+      } else {
+        const manualRaw = Number(document.getElementById('calcManualWeight').value);
+        if (!Number.isFinite(manualRaw) || manualRaw <= 0) {
+          isRequestOnly = true;
+          warningMsg = 'Введите корректный вес больше 0 г.';
+        } else {
+          weightG = Math.round(manualRaw);
+        }
+      }
+
+      const warnEl = document.getElementById('calcWarning');
+      if (warningMsg) {
+        warnEl.textContent = warningMsg;
+        warnEl.style.display = 'block';
+      } else {
+        warnEl.style.display = 'none';
+      }
+
+      const unitPrice = weightG * pricePerG * infillMult + finishCost + setupFee;
+      const rawTotal = unitPrice * qty;
+      const finalTotal = Math.max(minOrder, rawTotal);
+
+      document.getElementById('calcWeightOut').textContent = `${weightG} г`;
+      const days = Math.max(1, Math.ceil((weightG * qty) / 250) + (finish === 'painting' ? 2 : 0));
+      document.getElementById('calcLeadOut').textContent = `${days}–${days + 1} дн.`;
+      document.getElementById('calcTotalOut').textContent = isRequestOnly ? 'По запросу' : formatPrice(finalTotal);
+
+      const cleanUser = (telegramUsername || '').replace(/^@/, '').trim();
+      const lines = [
+        'Здравствуйте! Расчёт из каталога 3D Studio:',
+        `• Режим: ${calcMode === 'stl' ? `STL (${stlData ? stlData.name : 'не выбран'})` : 'Ручной вес'}`,
+        calcMode === 'stl' && stlData ? `• Габариты: ${dimsText}` : null,
+        `• Материал: ${material}`,
+        `• Заполнение: ${infill}%`,
+        `• Постобработка: ${FINISH_LABELS[finish] || finish}`,
+        `• Вес 1 шт.: ${weightG} г`,
+        `• Тираж: ${qty} шт.`,
+        `• Сумма: ${isRequestOnly ? 'Расчёт по запросу' : `~${formatPrice(finalTotal)}`}`
+      ].filter(Boolean);
+
+      document.getElementById('calcOrderBtn').href = `https://t.me/${cleanUser}?text=${encodeURIComponent(lines.join('\n'))}`;
+    }
+
+    function setCalcMode(mode) {
+      calcMode = mode;
+      document.getElementById('modeStlBtn').classList.toggle('active', mode === 'stl');
+      document.getElementById('modeManualBtn').classList.toggle('active', mode === 'manual');
+      document.getElementById('calcStlBlock').style.display = mode === 'stl' ? 'block' : 'none';
+      document.getElementById('calcManualBlock').style.display = mode === 'manual' ? 'block' : 'none';
+      recalculateQuote();
+    }
+
+    document.getElementById('btnOpenCalc').addEventListener('click', () => {
+      recalculateQuote();
+      openModal('calcModal');
+    });
+    document.getElementById('btnHeroCalc').addEventListener('click', () => {
+      recalculateQuote();
+      openModal('calcModal');
+    });
+    document.getElementById('modeStlBtn').addEventListener('click', () => setCalcMode('stl'));
+    document.getElementById('modeManualBtn').addEventListener('click', () => setCalcMode('manual'));
+
+    ['calcMaterial', 'calcInfill', 'calcFinish', 'calcQty', 'calcManualWeight'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalculateQuote);
+      document.getElementById(id).addEventListener('change', recalculateQuote);
+    });
+
+    document.getElementById('calcStlFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      const metaEl = document.getElementById('stlMeta');
+      calcErrorReason = '';
+      stlData = null;
+
+      if (!file) {
+        metaEl.textContent = 'Объём и габариты определятся автоматически в браузере.';
+        recalculateQuote();
+        return;
+      }
+
+      if (file.size > 50 * 1024 * 1024) {
+        calcErrorReason = 'Файл больше 50 МБ. Отправьте его напрямую в Telegram для ручного расчёта.';
+        metaEl.textContent = calcErrorReason;
+        recalculateQuote();
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const parsed = parseStlBuffer(buffer);
+        stlData = { name: file.name, ...parsed };
+        metaEl.textContent = `Файл: ${file.name} · Объём: ${parsed.volumeCm3.toFixed(1)} см³ · ${parsed.dimsMm.join(' × ')} мм`;
+      } catch (err) {
+        calcErrorReason = `Не удалось прочитать STL (${err.message}). Проверьте файл или укажите вес вручную.`;
+        metaEl.textContent = calcErrorReason;
+      }
+      recalculateQuote();
+    });
+
+    // ==================== ТАРИФЫ КАЛЬКУЛЯТОРА (АДМИНКА) ====================
+    document.getElementById('btnOpenPricing').addEventListener('click', () => {
+      document.getElementById('pricePLA').value = pricing.materials.PLA;
+      document.getElementById('pricePETG').value = pricing.materials.PETG;
+      document.getElementById('priceABS').value = pricing.materials.ABS;
+      document.getElementById('priceTPU').value = pricing.materials.TPU;
+      document.getElementById('priceRESIN').value = pricing.materials.RESIN;
+      document.getElementById('priceSetup').value = pricing.setupFee;
+      document.getElementById('priceMinOrder').value = pricing.minOrder;
+      document.getElementById('pricingError').style.display = 'none';
+      openModal('pricingModal');
+    });
+
+    document.getElementById('pricingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSavePricing');
+      const errEl = document.getElementById('pricingError');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      errEl.style.display = 'none';
+
+      pricing.materials.PLA = Number(document.getElementById('pricePLA').value);
+      pricing.materials.PETG = Number(document.getElementById('pricePETG').value);
+      pricing.materials.ABS = Number(document.getElementById('priceABS').value);
+      pricing.materials.TPU = Number(document.getElementById('priceTPU').value);
+      pricing.materials.RESIN = Number(document.getElementById('priceRESIN').value);
+      pricing.setupFee = Number(document.getElementById('priceSetup').value);
+      pricing.minOrder = Number(document.getElementById('priceMinOrder').value);
+
+      const { error } = await supabaseClient
+        .from('settings')
+        .upsert({ key: 'calc_pricing_json', value: JSON.stringify(pricing) }, { onConflict: 'key' });
+
+      btn.disabled = false;
+      btn.textContent = 'Сохранить тарифы';
+
+      if (error) {
+        errEl.textContent = 'Ошибка сохранения: ' + error.message;
+        errEl.style.display = 'block';
+        return;
+      }
+
+      recalculateQuote();
+      closeModal('pricingModal');
+    });
+
+    // ==================== АВТОРИЗАЦИЯ И CRUD ====================
     async function checkAuth() {
       const { data: { session } } = await supabaseClient.auth.getSession();
       setAdminUI(Boolean(session));
@@ -946,13 +1468,11 @@
       }
     }
 
-    // Кнопка входа
     document.getElementById('btnOpenLogin').addEventListener('click', () => {
       document.getElementById('loginError').style.display = 'none';
       openModal('loginModal');
     });
 
-    // Отправка формы входа
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('loginEmail').value.trim();
@@ -980,13 +1500,11 @@
       setAdminUI(true);
     });
 
-    // Выход
     document.getElementById('btnLogout').addEventListener('click', async () => {
       await supabaseClient.auth.signOut();
       setAdminUI(false);
     });
 
-    // Предпросмотр фото в форме добавления/редактирования
     document.getElementById('editPhoto').addEventListener('change', (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById('editPreview');
@@ -996,7 +1514,6 @@
       }
     });
 
-    // Открыть форму добавления
     document.getElementById('btnAddProduct').addEventListener('click', () => {
       document.getElementById('editorTitle').textContent = 'Добавить изделие';
       document.getElementById('editorForm').reset();
@@ -1007,7 +1524,6 @@
       openModal('editorModal');
     });
 
-    // Открыть форму редактирования
     window.openEditModal = function(id) {
       const item = products.find(p => p.id === id);
       if (!item) return;
@@ -1029,7 +1545,6 @@
       openModal('editorModal');
     };
 
-    // Сохранение товара (создание или обновление)
     document.getElementById('editorForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('editId').value;
@@ -1051,7 +1566,6 @@
       errEl.style.display = 'none';
 
       try {
-        // Если выбрано новое фото — загружаем в Supabase Storage
         if (file) {
           const ext = file.name.split('.').pop();
           const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -1098,7 +1612,6 @@
       }
     });
 
-    // Удаление товара
     window.deleteProduct = async function(id) {
       if (!confirm('Удалить это изделие из каталога?')) return;
       const { error } = await supabaseClient.from('products').delete().eq('id', id);
@@ -1109,14 +1622,12 @@
       await loadProducts();
     };
 
-    // Открыть настройки Telegram
     document.getElementById('btnOpenSettings').addEventListener('click', () => {
       document.getElementById('settingTgUsername').value = telegramUsername;
       document.getElementById('settingsError').style.display = 'none';
       openModal('settingsModal');
     });
 
-    // Сохранить настройки Telegram
     document.getElementById('settingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const value = document.getElementById('settingTgUsername').value.replace(/^@/, '').trim();
@@ -1148,6 +1659,7 @@
     // Инициализация
     (async function init() {
       await Promise.all([loadSettings(), loadProducts(), checkAuth()]);
+      recalculateQuote();
       await trackSiteVisit();
     })();
   </script>
